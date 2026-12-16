@@ -1,0 +1,54 @@
+import type { Station } from '../types/radio';
+
+export const MASPERO_STATIONS: Station[] = [
+  {
+    id: 'maspero-7',
+    masperoId: 7,
+    nameAr: 'إذاعة القرآن الكريم من القاهرة',
+    nameEn: 'Holy Quran Radio Cairo',
+    descriptionAr:
+      'تلاوات مباركة لكبار القراء المصريين وبرامج دينية وتفسير على مدار اليوم — بث صوتي مباشر.',
+    descriptionEn:
+      'Continuous Quran recitations by renowned Egyptian reciters and religious commentary — live audio stream.',
+    category: 'quran',
+    streamType: 'audio',
+    streamUrl: 'https://stream.radiojar.com/8s5u5tpdtwzuv',
+    masperoUrl: 'https://www.maspero.eg/stream/7',
+    logoUrl: 'https://www.maspero.eg/images/live_channels_logos/1667483755.jpg',
+    country: 'EG',
+    bitrate: 64,
+    source: 'maspero',
+  },
+  {
+    id: 'eg-hussary',
+    nameAr: 'إذاعة الشيخ محمود خليل الحصري',
+    nameEn: 'Sheikh Al-Hussary Quran',
+    descriptionAr:
+      'تلاوات مرتلة خاشعة بصوت فضيلة الشيخ محمود خليل الحصري برواية حفص.',
+    descriptionEn:
+      'Continuous Quran recitation by Sheikh Mahmoud Khalil Al-Hussary.',
+    category: 'quran',
+    streamType: 'audio',
+    streamUrl: 'https://qurango.net/radio/mahmoud_khalil_alhussary',
+    country: 'EG',
+    bitrate: 128,
+    source: 'egypt',
+  },
+  {
+    id: 'eg-mustafa',
+    nameAr: 'إذاعة الشيخ مصطفى إسماعيل',
+    nameEn: 'Sheikh Mustafa Ismail Quran',
+    descriptionAr:
+      'تلاوات نادرة ومجودة بصوت القارئ المصري الكبير الشيخ مصطفى إسماعيل.',
+    descriptionEn:
+      'Classic Egyptian Quran recitations by Sheikh Mustafa Ismail.',
+    category: 'quran',
+    streamType: 'audio',
+    streamUrl: 'https://qurango.net/radio/mustafa_ismail',
+    country: 'EG',
+    bitrate: 128,
+    source: 'egypt',
+  },
+];
+
+export const DEFAULT_STATION_ID = 'maspero-7';

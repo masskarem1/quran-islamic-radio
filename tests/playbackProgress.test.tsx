@@ -1,0 +1,135 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { TRANSLATIONS } from '../src/i18n/translations';
+import { SeekBar } from '../src/components/SeekBar';
+import { DrivingModeOverlay } from '../src/components/DrivingModeOverlay';
+import { MASPERO_STATIONS } from '../src/data/masperoStations';
+import {
+  clampSeekTime,
+  createPlaybackProgressStore,
+  formatPlaybackTime,
+  INITIAL_PLAYBACK_PROGRESS,
+} from '../src/utils/playbackProgress';
+
+describe('clampSeekTime', () => {
+  it('keeps a target within the playable range', () => {
+    expect(clampSeekTime(24.5, 120)).toBe(24.5);
+    expect(clampSeekTime(-4, 120)).toBe(0);
+    expect(clampSeekTime(120, 120)).toBe(119.75);
+  });
+
+  it('handles invalid and very short media durations', () => {
+    expect(clampSeekTime(Number.NaN, 120)).toBe(0);
+    expect(clampSeekTime(1, Number.POSITIVE_INFINITY)).toBe(0);
+    expect(clampSeekTime(1, 0.1)).toBe(0);
+  });
+});
+
+describe('createPlaybackProgressStore', () => {
+  it('notifies subscribers when progress changes and ignores tiny time updates', () => {
+    const store = createPlaybackProgressStore();
+    const listener = vi.fn();
+    store.subscribe(listener);
+
+    store.set({ isSeekable: true, currentTime: 10, duration: 120 });
+    store.set({ isSeekable: true, currentTime: 10.1, duration: 120 });
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(store.getSnapshot()).toEqual({
+      isSeekable: true,
+      currentTime: 10,
+      duration: 120,
+    });
+  });
+
+  it('resets progress and notifies subscribers', () => {
+    const store = createPlaybackProgressStore();
+    const listener = vi.fn();
+    store.subscribe(listener);
+    store.set({ isSeekable: true, currentTime: 45, duration: 120 });
+
+    store.reset();
+    store.reset();
+
+    expect(store.getSnapshot()).toEqual(INITIAL_PLAYBACK_PROGRESS);
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('formatPlaybackTime', () => {
+  it('formats minutes and hours with stable Latin digits', () => {
+    expect(formatPlaybackTime(65)).toBe('1:05');
+    expect(formatPlaybackTime(3661)).toBe('1:01:01');
+    expect(formatPlaybackTime(Number.NaN)).toBe('0:00');
+  });
+});
+
+describe('SeekBar', () => {
+  it('renders accessible controls and time labels for recorded media', () => {
+    const store = createPlaybackProgressStore();
+    store.set({ isSeekable: true, currentTime: 65, duration: 180 });
+
+    const markup = renderToStaticMarkup(
+      createElement(SeekBar, {
+        t: TRANSLATIONS.en,
+        store,
+        onSeekTo: vi.fn(),
+        onSeekBy: vi.fn(),
+      })
+    );
+
+    expect(markup).toContain('aria-label="Seek bar"');
+    expect(markup).toContain('aria-valuetext="1:05 / 3:00"');
+    expect(markup).toContain('aria-label="Back 10 seconds"');
+    expect(markup).toContain('aria-label="Forward 10 seconds"');
+    expect(markup).toContain('>3:00</span>');
+  });
+
+  it('does not render controls for live media', () => {
+    const markup = renderToStaticMarkup(
+      createElement(SeekBar, {
+        t: TRANSLATIONS.en,
+        store: createPlaybackProgressStore(),
+        onSeekTo: vi.fn(),
+        onSeekBy: vi.fn(),
+      })
+    );
+
+    expect(markup).toBe('');
+  });
+});
+
+describe('DrivingModeOverlay', () => {
+  it('renders the seek bar for recorded media', () => {
+    const store = createPlaybackProgressStore();
+    store.set({ isSeekable: true, currentTime: 65, duration: 180 });
+
+    const markup = renderToStaticMarkup(
+      createElement(DrivingModeOverlay, {
+        t: TRANSLATIONS.en,
+        language: 'en',
+        station: MASPERO_STATIONS[0],
+        status: 'paused',
+        muted: false,
+        sleepSelectedMinutes: null,
+        sleepIsActive: false,
+        sleepFormattedRemaining: '',
+        nextPrayerLabel: null,
+        nextPrayerTime: null,
+        prayerCountdown: '',
+        onTogglePlay: vi.fn(),
+        onPrevious: vi.fn(),
+        onNext: vi.fn(),
+        onToggleMute: vi.fn(),
+        onCycleSleepTimer: vi.fn(),
+        onClose: vi.fn(),
+        progressStore: store,
+        onSeekTo: vi.fn(),
+        onSeekBy: vi.fn(),
+      })
+    );
+
+    expect(markup).toContain('aria-label="Seek bar"');
+  });
+});

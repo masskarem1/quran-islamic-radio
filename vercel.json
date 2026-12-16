@@ -1,0 +1,43 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm test && npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/send-reminders.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "quran-morning-reminder": {
+      "schedule": "0 7 * * *",
+      "timezone": "Africa/Cairo",
+      "function": "api/send-reminders"
+    },
+    "quran-evening-reminder": {
+      "schedule": "0 17 * * *",
+      "timezone": "Africa/Cairo",
+      "function": "api/send-reminders"
+    },
+    "quran-night-reminder": {
+      "schedule": "0 22 * * *",
+      "timezone": "Africa/Cairo",
+      "function": "api/send-reminders"
+    },
+    "quran-friday-kahf": {
+      "schedule": "0 10 * * 5",
+      "timezone": "Africa/Cairo",
+      "function": "api/send-reminders"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/((?!api/|sw\\.js|manifest\\.webmanifest|icon\\.svg|icon-192\\.png|icon-512\\.png|apple-touch-icon\\.png|og-card\\.png|assets/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
