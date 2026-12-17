@@ -54,6 +54,7 @@ const VALID_STREAM_TYPES = new Set<StreamType>([
   'audio',
   'hls',
   'dailymotion',
+  'soundcloud',
   'maspero-portal',
 ]);
 

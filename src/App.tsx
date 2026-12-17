@@ -54,7 +54,7 @@ import {
   extractSurahNumberFromStationId,
   type KnowledgeTrackId,
 } from './utils/competitionEngine';
-import { formatPlaybackTime } from './utils/playbackProgress';
+import { clampSeekTime, formatPlaybackTime } from './utils/playbackProgress';
 import {
   fetchWebIslamicStations,
   getCachedWebStations,
@@ -70,6 +70,7 @@ import {
   parseAndValidateProfileBackup,
 } from './utils/profileBackup';
 import { type DailymotionBridgeHandle } from './components/DailymotionPlayerBridge';
+import { type SoundCloudBridgeHandle } from './components/SoundCloudPlayerBridge';
 import { Header, type AppSection } from './components/Header';
 import { WelcomeHub } from './components/WelcomeHub';
 import { SmartCompanionBar } from './components/SmartCompanionBar';
@@ -169,6 +170,7 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [status, setStatus] = useState<PlaybackStatus>('idle');
   const [hasStartedDailymotion, setHasStartedDailymotion] = useState(false);
+  const [hasStartedSoundCloud, setHasStartedSoundCloud] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isStatsOpen, setIsStatsOpen] = useState(false);
@@ -201,6 +203,7 @@ export function App() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const deckWrapperRef = useRef<HTMLDivElement | null>(null);
   const dmBridgeRef = useRef<DailymotionBridgeHandle | null>(null);
+  const scBridgeRef = useRef<SoundCloudBridgeHandle | null>(null);
   const failoverCooldownRef = useRef<number>(0);
   const pendingDeepLinkIdRef = useRef<string | null>(
     typeof window !== 'undefined'
@@ -353,6 +356,8 @@ export function App() {
   const handlePauseAll = useCallback(() => {
     if (activeStation.streamType === 'dailymotion') {
       dmBridgeRef.current?.pause();
+    } else if (activeStation.streamType === 'soundcloud') {
+      scBridgeRef.current?.pause();
     } else {
       nativePlayer.pause();
     }
@@ -508,6 +513,7 @@ export function App() {
       if (station.streamType === 'maspero-portal') {
         nativePlayer.stop();
         setHasStartedDailymotion(false);
+        setHasStartedSoundCloud(false);
         setStatus('idle');
         if (masperoPopup.isPopupOpen) {
           masperoPopup.openPopup(station);
@@ -519,6 +525,7 @@ export function App() {
 
       if (station.streamType === 'dailymotion') {
         nativePlayer.stop();
+        setHasStartedSoundCloud(false);
         setHasStartedDailymotion(true);
         setStatus('loading');
         if (activeStation.id === station.id && hasStartedDailymotion) {
@@ -532,8 +539,25 @@ export function App() {
           // Switching to another Dailymotion station; DailymotionPlayerBridge updates via videoId prop
           dmBridgeRef.current?.play();
         }
+      } else if (station.streamType === 'soundcloud') {
+        nativePlayer.stop();
+        setHasStartedDailymotion(false);
+        setHasStartedSoundCloud(true);
+        setStatus('loading');
+        if (activeStation.id === station.id && hasStartedSoundCloud) {
+          if (status === 'playing' || status === 'ad') {
+            scBridgeRef.current?.pause();
+            setStatus('paused');
+          } else {
+            scBridgeRef.current?.play();
+          }
+        } else {
+          // Switching to another SoundCloud station; SoundCloudPlayerBridge updates via key/trackUrl
+          scBridgeRef.current?.play();
+        }
       } else {
         setHasStartedDailymotion(false);
+        setHasStartedSoundCloud(false);
         if (activeStation.id === station.id && status === 'playing') {
           nativePlayer.pause();
         } else {
@@ -544,6 +568,7 @@ export function App() {
     [
       activeStation.id,
       hasStartedDailymotion,
+      hasStartedSoundCloud,
       masperoPopup,
       nativePlayer,
       recordRecentlyPlayed,
@@ -565,6 +590,7 @@ export function App() {
       setSelectedRecordedQuran(recording);
       setRecordedQuranPlaylist(playlist);
       setHasStartedDailymotion(false);
+      setHasStartedSoundCloud(false);
       masperoPopup.closePopup();
       try {
         const url = new URL(window.location.href);
@@ -676,6 +702,24 @@ export function App() {
       return;
     }
 
+    if (activeStation.streamType === 'soundcloud') {
+      nativePlayer.stop();
+      if (!hasStartedSoundCloud) {
+        setHasStartedSoundCloud(true);
+        if (!selectedRecordedQuran) recordRecentlyPlayed(activeStation.id);
+        setStatus('loading');
+        return;
+      }
+      if (isCurrentlyPlaying) {
+        scBridgeRef.current?.pause();
+        setStatus('paused');
+      } else {
+        if (!selectedRecordedQuran) recordRecentlyPlayed(activeStation.id);
+        scBridgeRef.current?.play();
+      }
+      return;
+    }
+
     if (isCurrentlyPlaying) {
       nativePlayer.pause();
     } else {
@@ -685,6 +729,7 @@ export function App() {
   }, [
     activeStation,
     hasStartedDailymotion,
+    hasStartedSoundCloud,
     masperoPopup,
     nativePlayer,
     recordRecentlyPlayed,
@@ -1125,6 +1170,39 @@ export function App() {
     [setVolume]
   );
 
+  const handleSeekTo = useCallback(
+    (seconds: number) => {
+      if (activeStation.streamType === 'soundcloud') {
+        const snap = nativePlayer.progressStore.getSnapshot();
+        const target =
+          snap.duration > 0
+            ? clampSeekTime(seconds, snap.duration)
+            : Math.max(0, seconds);
+        scBridgeRef.current?.seekTo(target);
+        nativePlayer.progressStore.set({
+          isSeekable: snap.isSeekable,
+          currentTime: target,
+          duration: snap.duration,
+        });
+        return;
+      }
+      nativePlayer.seekTo(seconds);
+    },
+    [activeStation.streamType, nativePlayer]
+  );
+
+  const handleSeekBy = useCallback(
+    (deltaSeconds: number) => {
+      if (activeStation.streamType === 'soundcloud') {
+        const snap = nativePlayer.progressStore.getSnapshot();
+        handleSeekTo(snap.currentTime + deltaSeconds);
+        return;
+      }
+      nativePlayer.seekBy(deltaSeconds);
+    },
+    [activeStation.streamType, handleSeekTo, nativePlayer]
+  );
+
   const recentlyPlayedStations = useMemo(
     () =>
       recentlyPlayedIds
@@ -1399,6 +1477,7 @@ export function App() {
                   station={selectedRecordedQuran}
                   status={status}
                   hasStartedDailymotion={false}
+                  hasStartedSoundCloud={false}
                   isFavorite={false}
                   volume={volume}
                   muted={muted}
@@ -1406,6 +1485,7 @@ export function App() {
                   sleepIsActive={sleepTimer.isActive}
                   sleepFormattedRemaining={sleepTimer.formattedRemaining}
                   dmBridgeRef={dmBridgeRef}
+                  scBridgeRef={scBridgeRef}
                   onTogglePlay={handleTogglePlay}
                   onPrevious={() => stepStation(-1)}
                   onNext={() => stepStation(1)}
@@ -1432,8 +1512,8 @@ export function App() {
                   onTogglePip={pip.togglePip}
                   onOpenDrivingMode={() => setIsDrivingModeOpen(true)}
                   progressStore={nativePlayer.progressStore}
-                  onSeekTo={nativePlayer.seekTo}
-                  onSeekBy={nativePlayer.seekBy}
+                  onSeekTo={handleSeekTo}
+                  onSeekBy={handleSeekBy}
                 />
               </div>
             )}
@@ -1491,6 +1571,7 @@ export function App() {
                 station={activeStation}
                 status={status}
                 hasStartedDailymotion={hasStartedDailymotion}
+                hasStartedSoundCloud={hasStartedSoundCloud}
                 isFavorite={favorites.includes(activeStation.id)}
                 volume={volume}
                 muted={muted}
@@ -1498,6 +1579,7 @@ export function App() {
                 sleepIsActive={sleepTimer.isActive}
                 sleepFormattedRemaining={sleepTimer.formattedRemaining}
                 dmBridgeRef={dmBridgeRef}
+                scBridgeRef={scBridgeRef}
                 onTogglePlay={handleTogglePlay}
                 onPrevious={() => stepStation(-1)}
                 onNext={() => stepStation(1)}
@@ -1524,8 +1606,8 @@ export function App() {
                 onTogglePip={pip.togglePip}
                 onOpenDrivingMode={() => setIsDrivingModeOpen(true)}
                 progressStore={nativePlayer.progressStore}
-                onSeekTo={nativePlayer.seekTo}
-                onSeekBy={nativePlayer.seekBy}
+                onSeekTo={handleSeekTo}
+                onSeekBy={handleSeekBy}
               />
             </div>
 
@@ -1892,8 +1974,8 @@ export function App() {
             onCycleSleepTimer={handleCycleSleepTimer}
             onClose={() => setIsDrivingModeOpen(false)}
             progressStore={nativePlayer.progressStore}
-            onSeekTo={nativePlayer.seekTo}
-            onSeekBy={nativePlayer.seekBy}
+            onSeekTo={handleSeekTo}
+            onSeekBy={handleSeekBy}
           />
         )}
 

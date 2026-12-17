@@ -8,7 +8,12 @@ export type StationCategory =
 
 export type FilterCategory = 'all' | 'favorites' | StationCategory;
 
-export type StreamType = 'audio' | 'hls' | 'dailymotion' | 'maspero-portal';
+export type StreamType =
+  | 'audio'
+  | 'hls'
+  | 'dailymotion'
+  | 'soundcloud'
+  | 'maspero-portal';
 
 export type StationSource =
   | 'maspero'

@@ -49,6 +49,21 @@ export const MASPERO_STATIONS: Station[] = [
     bitrate: 128,
     source: 'egypt',
   },
+  {
+    id: 'adhkar-salawat-100',
+    nameAr: 'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ (100 مرة)',
+    nameEn: 'Salawat Upon Prophet Muhammad (100x)',
+    descriptionAr:
+      'الصلاة على النبي ﷺ مائة مرة بصوت خطاب — تسجيل صوتي عبر SoundCloud',
+    descriptionEn:
+      'Sending blessings upon the Prophet (PBUH) 100 times by Khattab — SoundCloud audio',
+    category: 'adhkar',
+    streamType: 'soundcloud',
+    streamUrl: 'https://soundcloud.com/tamer-hamowda/100-by-khattab-mp3-193743887',
+    logoUrl: 'https://i1.sndcdn.com/artworks-FNbCZvZd8yUdTlfF-NjFCzg-t500x500.jpg',
+    bitrate: 128,
+    source: 'egypt',
+  },
 ];
 
 export const DEFAULT_STATION_ID = 'maspero-7';

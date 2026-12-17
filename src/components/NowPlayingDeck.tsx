@@ -29,6 +29,10 @@ import {
   DailymotionPlayerBridge,
   type DailymotionBridgeHandle,
 } from './DailymotionPlayerBridge';
+import {
+  SoundCloudPlayerBridge,
+  type SoundCloudBridgeHandle,
+} from './SoundCloudPlayerBridge';
 import { EqualizerBars } from './EqualizerBars';
 import { SeekBar, useIsSeekable } from './SeekBar';
 import { StationLogo } from './StationLogo';
@@ -40,6 +44,7 @@ interface NowPlayingDeckProps {
   station: Station;
   status: PlaybackStatus;
   hasStartedDailymotion: boolean;
+  hasStartedSoundCloud?: boolean;
   isFavorite: boolean;
   volume: number;
   muted: boolean;
@@ -47,6 +52,7 @@ interface NowPlayingDeckProps {
   sleepIsActive: boolean;
   sleepFormattedRemaining: string;
   dmBridgeRef: RefObject<DailymotionBridgeHandle | null>;
+  scBridgeRef?: RefObject<SoundCloudBridgeHandle | null>;
   onTogglePlay: () => void;
   onPrevious: () => void;
   onNext: () => void;
@@ -80,6 +86,7 @@ export function NowPlayingDeck({
   station,
   status,
   hasStartedDailymotion,
+  hasStartedSoundCloud = false,
   isFavorite,
   volume,
   muted,
@@ -87,6 +94,7 @@ export function NowPlayingDeck({
   sleepIsActive,
   sleepFormattedRemaining,
   dmBridgeRef,
+  scBridgeRef,
   onTogglePlay,
   onPrevious,
   onNext,
@@ -149,7 +157,9 @@ export function NowPlayingDeck({
   const isPlaying = !isPortalOnly && (status === 'playing' || status === 'ad');
   const isLoading = !isPortalOnly && status === 'loading';
   const isDecorativeWaveformOnly =
-    !isPortalOnly && !(station.streamType === 'dailymotion' && station.dailymotionId);
+    !isPortalOnly &&
+    !(station.streamType === 'dailymotion' && station.dailymotionId) &&
+    !(station.streamType === 'soundcloud' && station.streamUrl);
   const primaryName = language === 'ar' ? station.nameAr : station.nameEn;
   const description = language === 'ar' ? station.descriptionAr : station.descriptionEn;
   const estimatedMbPerHour = station.bitrate
@@ -569,6 +579,8 @@ export function NowPlayingDeck({
               <Radio className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
               {station.streamType === 'dailymotion'
                 ? t.liveMonitor
+                : station.streamType === 'soundcloud'
+                ? 'SoundCloud'
                 : isPortalOnly
                 ? t.masperoPortalStatus
                 : t.audioWaveformLabel}
@@ -658,6 +670,36 @@ export function NowPlayingDeck({
                   muted={muted}
                   onStatusChange={onDmStatusChange}
                   onVolumeSync={onDmVolumeSync}
+                  fallbackHint={t.monitorFallbackHint}
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={onTogglePlay}
+                  className="w-full h-full flex flex-col items-center justify-center gap-2.5 bg-gradient-to-br from-[#131a29] to-[#080c14] text-[var(--text-secondary)] hover:text-[var(--accent-gold)] transition-colors p-4 text-center cursor-pointer"
+                >
+                  <span className="w-12 h-12 rounded-full bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/40 flex items-center justify-center text-[var(--accent-gold)]">
+                    <Play className="w-5 h-5 fill-current" />
+                  </span>
+                  <span className="text-xs font-medium max-w-[220px]">
+                    {t.monitorIdleHint}
+                  </span>
+                </button>
+              )}
+            </div>
+          ) : station.streamType === 'soundcloud' && station.streamUrl ? (
+            <div className="w-full min-w-[220px] h-[166px] rounded-xl border border-[var(--border-subtle)] bg-[#111622] overflow-hidden relative">
+              {hasStartedSoundCloud ? (
+                <SoundCloudPlayerBridge
+                  key={station.id}
+                  ref={scBridgeRef}
+                  trackUrl={station.streamUrl}
+                  title={primaryName}
+                  shouldPlay={status !== 'paused'}
+                  volume={volume}
+                  muted={muted}
+                  progressStore={progressStore}
+                  onStatusChange={onDmStatusChange}
                   fallbackHint={t.monitorFallbackHint}
                 />
               ) : (

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MASPERO_STATIONS } from '../src/data/masperoStations';
 import { parseStreamInput } from '../src/utils/streamParser';
 
 describe('parseStreamInput', () => {
@@ -52,6 +53,44 @@ describe('parseStreamInput', () => {
       valid: true,
       streamType: 'dailymotion',
       dailymotionId: 'x7qwert',
+    });
+  });
+
+  it('detects SoundCloud track, short, and player URLs', () => {
+    expect(
+      parseStreamInput('https://soundcloud.com/tamer-hamowda/100-by-khattab-mp3-193743887')
+    ).toEqual({
+      valid: true,
+      streamType: 'soundcloud',
+      streamUrl: 'https://soundcloud.com/tamer-hamowda/100-by-khattab-mp3-193743887',
+    });
+    expect(parseStreamInput('https://on.soundcloud.com/abcXYZ')).toEqual({
+      valid: true,
+      streamType: 'soundcloud',
+      streamUrl: 'https://on.soundcloud.com/abcXYZ',
+    });
+    expect(
+      parseStreamInput(
+        'https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F1988525499'
+      )
+    ).toEqual({
+      valid: true,
+      streamType: 'soundcloud',
+      streamUrl: 'https://api.soundcloud.com/tracks/1988525499',
+    });
+    expect(parseStreamInput('https://soundcloud.com/')).toEqual({
+      valid: false,
+      errorKey: 'invalidUrl',
+    });
+  });
+
+  it('includes the SoundCloud Salawat 100x track in curated adhkar stations', () => {
+    expect(MASPERO_STATIONS[0]?.id).toBe('maspero-7');
+    const salawat = MASPERO_STATIONS.find((s) => s.id === 'adhkar-salawat-100');
+    expect(salawat).toMatchObject({
+      category: 'adhkar',
+      streamType: 'soundcloud',
+      streamUrl: 'https://soundcloud.com/tamer-hamowda/100-by-khattab-mp3-193743887',
     });
   });
 });

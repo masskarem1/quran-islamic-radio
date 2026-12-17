@@ -53,6 +53,31 @@ export function parseStreamInput(rawUrl: string): ParsedStreamResult {
     }
   }
 
+  // Check SoundCloud links (soundcloud.com/..., on.soundcloud.com/..., w.soundcloud.com/player/?url=...)
+  if (host === 'soundcloud.com' || host.endsWith('.soundcloud.com')) {
+    if (host === 'w.soundcloud.com') {
+      const innerUrl = parsed.searchParams.get('url')?.trim();
+      if (innerUrl && /^https?:\/\//i.test(innerUrl)) {
+        return {
+          valid: true,
+          streamType: 'soundcloud',
+          streamUrl: innerUrl,
+        };
+      }
+      return { valid: false, errorKey: 'invalidUrl' };
+    }
+
+    const cleanPath = parsed.pathname.replace(/^\/+|\/+$/g, '');
+    if (cleanPath.length > 0) {
+      return {
+        valid: true,
+        streamType: 'soundcloud',
+        streamUrl: parsed.toString(),
+      };
+    }
+    return { valid: false, errorKey: 'invalidUrl' };
+  }
+
   // Check HLS (.m3u8) ignoring query parameters
   if (parsed.pathname.toLowerCase().endsWith('.m3u8')) {
     return {
