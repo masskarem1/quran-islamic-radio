@@ -28,13 +28,22 @@ import {
   Save,
   Search,
   ShieldCheck,
+  Square,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import type { TranslationDictionary } from '../i18n/translations';
 import type { AdminSessionState } from '../hooks/useAdminCatalog';
-import type { Language, Station, StationCategory } from '../types/radio';
+import type {
+  Language,
+  PlaybackStatus,
+  Station,
+  StationCategory,
+} from '../types/radio';
+import type { PlaybackProgressStore } from '../utils/playbackProgress';
+import { DailymotionPlayerBridge } from './DailymotionPlayerBridge';
+import { SoundCloudPlayerBridge } from './SoundCloudPlayerBridge';
 import {
   applyAdminCatalog,
   moveItemInOrder,
@@ -63,7 +72,14 @@ interface AdminManagerModalProps {
   baseStations: Station[];
   catalog: AdminCatalogConfig;
   reportedBrokenIds: Set<string>;
+  previewStation: Station | null;
+  previewStatus: PlaybackStatus;
+  volume: number;
+  muted: boolean;
+  progressStore: PlaybackProgressStore;
   onPreviewStation: (station: Station) => void;
+  onPreviewStatusChange: (status: PlaybackStatus) => void;
+  onStopPreview: () => void;
   onCheckSession: () => Promise<AdminSessionState>;
   onLogin: (password: string) => Promise<{ ok: boolean; error?: string }>;
   onLogout: () => Promise<void>;
@@ -97,7 +113,14 @@ export function AdminManagerModal({
   baseStations,
   catalog,
   reportedBrokenIds,
+  previewStation,
+  previewStatus,
+  volume,
+  muted,
+  progressStore,
   onPreviewStation,
+  onPreviewStatusChange,
+  onStopPreview,
   onCheckSession,
   onLogin,
   onLogout,
@@ -569,19 +592,23 @@ export function AdminManagerModal({
     setEditError(null);
   };
 
-  const buildCandidateFromAddForm = (): Station | null => {
+  const buildCandidateFromAddForm = (requireName: boolean): Station | null => {
     const parsed = parseStreamInput(addUrl);
     if (!parsed.valid || !parsed.streamType) {
       setAddError(t.errors[parsed.errorKey ?? 'invalidUrl']);
       return null;
     }
 
-    const nameAr = addNameAr.trim() || addNameEn.trim();
-    const nameEn = addNameEn.trim() || addNameAr.trim();
-    if (!nameAr) {
+    const fallbackName = language === 'ar' ? 'بث تجريبي' : 'Test Stream';
+    const rawAr = addNameAr.trim() || addNameEn.trim();
+    const rawEn = addNameEn.trim() || addNameAr.trim();
+    if (requireName && !rawAr) {
       setAddError(t.errors.nameRequired);
       return null;
     }
+
+    const nameAr = rawAr || fallbackName;
+    const nameEn = rawEn || fallbackName;
 
     const parsedBitrate = Number.parseInt(addBitrate.trim(), 10);
     const bitrate =
@@ -613,7 +640,7 @@ export function AdminManagerModal({
 
   const handleTestAddStation = () => {
     setAddError(null);
-    const candidate = buildCandidateFromAddForm();
+    const candidate = buildCandidateFromAddForm(false);
     if (!candidate) return;
     onPreviewStation(candidate);
   };
@@ -621,7 +648,7 @@ export function AdminManagerModal({
   const handleSubmitAddStation = (e: FormEvent) => {
     e.preventDefault();
     setAddError(null);
-    const candidate = buildCandidateFromAddForm();
+    const candidate = buildCandidateFromAddForm(true);
     if (!candidate) return;
 
     updateDraft((prev) => ({
@@ -883,6 +910,84 @@ export function AdminManagerModal({
               {saveError && (
                 <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-400">
                   {saveError}
+                </div>
+              )}
+
+              {previewStation && (
+                <div className="rounded-xl border border-[var(--accent-gold)]/40 bg-[var(--bg-surface-elevated)] p-3 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]">
+                        <Play className="w-3 h-3 fill-current" />
+                        <span>{t.admin.testPlay}</span>
+                      </span>
+                      <span className="text-xs font-extrabold text-[var(--text-primary)] truncate">
+                        {language === 'ar'
+                          ? previewStation.nameAr
+                          : previewStation.nameEn}
+                      </span>
+                      <span className="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                        {t.streamTypes[previewStation.streamType]}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                          previewStatus === 'playing'
+                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                            : previewStatus === 'error'
+                            ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                            : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                        }`}
+                      >
+                        {t.status[previewStatus]}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={onStopPreview}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-500/30 bg-rose-500/10 text-[11px] font-bold text-rose-400 hover:bg-rose-500/20 cursor-pointer shrink-0"
+                    >
+                      <Square className="w-3 h-3 fill-current" />
+                      <span>{t.admin.cancelEdit}</span>
+                    </button>
+                  </div>
+
+                  {previewStation.streamType === 'soundcloud' &&
+                    previewStation.streamUrl && (
+                      <div className="w-full h-[152px] rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[#111622]">
+                        <SoundCloudPlayerBridge
+                          key={`preview-${previewStation.id}-${previewStation.streamUrl}`}
+                          trackUrl={previewStation.streamUrl}
+                          title={
+                            language === 'ar'
+                              ? previewStation.nameAr
+                              : previewStation.nameEn
+                          }
+                          shouldPlay={true}
+                          volume={volume}
+                          muted={muted}
+                          progressStore={progressStore}
+                          onStatusChange={onPreviewStatusChange}
+                          fallbackHint={t.monitorFallbackHint}
+                        />
+                      </div>
+                    )}
+
+                  {previewStation.streamType === 'dailymotion' &&
+                    previewStation.dailymotionId && (
+                      <div className="w-full max-w-md h-[180px] rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-black">
+                        <DailymotionPlayerBridge
+                          key={`preview-${previewStation.id}-${previewStation.dailymotionId}`}
+                          videoId={previewStation.dailymotionId}
+                          shouldPlay={true}
+                          volume={volume}
+                          muted={muted}
+                          onStatusChange={onPreviewStatusChange}
+                          onVolumeSync={() => {}}
+                          fallbackHint={t.monitorFallbackHint}
+                        />
+                      </div>
+                    )}
                 </div>
               )}
             </div>
@@ -1217,7 +1322,32 @@ export function AdminManagerModal({
                                     </p>
                                   )}
 
-                                  <div className="sm:col-span-2 flex items-center justify-end gap-2 pt-1">
+                                  <div className="sm:col-span-2 flex flex-wrap items-center justify-end gap-2 pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const parsed = parseStreamInput(editUrl);
+                                        if (!parsed.valid || !parsed.streamType) {
+                                          setEditError(
+                                            t.errors[parsed.errorKey ?? 'invalidUrl']
+                                          );
+                                          return;
+                                        }
+                                        setEditError(null);
+                                        onPreviewStation({
+                                          ...st,
+                                          nameAr: editNameAr.trim() || st.nameAr,
+                                          nameEn: editNameEn.trim() || st.nameEn,
+                                          streamType: parsed.streamType,
+                                          streamUrl: parsed.streamUrl,
+                                          dailymotionId: parsed.dailymotionId,
+                                        });
+                                      }}
+                                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--accent-gold)] cursor-pointer me-auto"
+                                    >
+                                      <Play className="w-3.5 h-3.5 fill-current" />
+                                      <span>{t.admin.testPlay}</span>
+                                    </button>
                                     <button
                                       type="button"
                                       onClick={() => setEditingStationId(null)}

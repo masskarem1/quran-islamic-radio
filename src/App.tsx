@@ -462,7 +462,13 @@ export function App() {
 
   const handleCloseAdmin = useCallback(() => {
     setIsAdminOpen(false);
-    setAdminPreviewStation(null);
+    if (adminPreviewStation) {
+      nativePlayer.stop();
+      setHasStartedDailymotion(false);
+      setHasStartedSoundCloud(false);
+      setAdminPreviewStation(null);
+      setStatus('idle');
+    }
     if (typeof window === 'undefined') return;
     try {
       const url = new URL(window.location.href);
@@ -477,7 +483,7 @@ export function App() {
     } catch {
       // Ignore history errors
     }
-  }, []);
+  }, [adminPreviewStation, nativePlayer]);
 
   const hasOpenModal =
     isAdminOpen ||
@@ -698,36 +704,43 @@ export function App() {
     ]
   );
 
+  const handleStopAdminPreview = useCallback(() => {
+    nativePlayer.stop();
+    dmBridgeRef.current?.pause();
+    scBridgeRef.current?.pause();
+    setHasStartedDailymotion(false);
+    setHasStartedSoundCloud(false);
+    setAdminPreviewStation(null);
+    setStatus('idle');
+  }, [nativePlayer]);
+
   const handlePreviewAdminStation = useCallback(
     (station: Station) => {
+      dmBridgeRef.current?.pause();
+      scBridgeRef.current?.pause();
+      setHasStartedDailymotion(false);
+      setHasStartedSoundCloud(false);
       setSelectedRecordedQuran(null);
-      setAdminPreviewStation(station);
+
       if (station.streamType === 'maspero-portal') {
         nativePlayer.stop();
-        setHasStartedDailymotion(false);
-        setHasStartedSoundCloud(false);
+        setAdminPreviewStation(null);
         masperoPopup.openPopup(station);
         return;
       }
+
       masperoPopup.closePopup();
-      if (station.streamType === 'dailymotion') {
+      setAdminPreviewStation(station);
+
+      if (
+        station.streamType === 'dailymotion' ||
+        station.streamType === 'soundcloud'
+      ) {
         nativePlayer.stop();
-        setHasStartedSoundCloud(false);
-        setHasStartedDailymotion(true);
         setStatus('loading');
-        dmBridgeRef.current?.play();
         return;
       }
-      if (station.streamType === 'soundcloud') {
-        nativePlayer.stop();
-        setHasStartedDailymotion(false);
-        setHasStartedSoundCloud(true);
-        setStatus('loading');
-        scBridgeRef.current?.play();
-        return;
-      }
-      setHasStartedDailymotion(false);
-      setHasStartedSoundCloud(false);
+
       nativePlayer.loadAndPlay(station);
     },
     [masperoPopup, nativePlayer]
@@ -2154,7 +2167,14 @@ export function App() {
             baseStations={baseDirectoryStations}
             catalog={adminCatalog.catalog}
             reportedBrokenIds={stationPulse.reportedBrokenIds}
+            previewStation={adminPreviewStation}
+            previewStatus={status}
+            volume={volume}
+            muted={muted}
+            progressStore={nativePlayer.progressStore}
             onPreviewStation={handlePreviewAdminStation}
+            onPreviewStatusChange={setStatus}
+            onStopPreview={handleStopAdminPreview}
             onCheckSession={adminCatalog.checkSession}
             onLogin={adminCatalog.login}
             onLogout={adminCatalog.logout}
