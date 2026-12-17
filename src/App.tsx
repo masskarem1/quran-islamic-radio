@@ -44,6 +44,11 @@ import { useStationPulse } from './hooks/useStationPulse';
 import { useQuranReminders } from './hooks/useQuranReminders';
 import { useCompetition } from './hooks/useCompetition';
 import { useMobileBackNavigation } from './hooks/useMobileBackNavigation';
+import { useAdminCatalog } from './hooks/useAdminCatalog';
+import {
+  applyAdminCatalog,
+  isAdminEntryUrl,
+} from './utils/adminCatalog';
 import { QURAN_SURAHS } from './data/recordedQuran';
 import {
   createRecordedQuranStation,
@@ -129,6 +134,11 @@ const CompetitionModal = lazy(() =>
     default: m.CompetitionModal,
   }))
 );
+const AdminManagerModal = lazy(() =>
+  import('./components/AdminManagerModal').then((m) => ({
+    default: m.AdminManagerModal,
+  }))
+);
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -180,6 +190,12 @@ export function App() {
   const [isDrivingModeOpen, setIsDrivingModeOpen] = useState(false);
   const [isRemindersOpen, setIsRemindersOpen] = useState(false);
   const [isCompetitionOpen, setIsCompetitionOpen] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState(() =>
+    typeof window !== 'undefined' ? isAdminEntryUrl(window.location) : false
+  );
+  const [adminPreviewStation, setAdminPreviewStation] = useState<Station | null>(
+    null
+  );
   const [smartToast, setSmartToast] = useState<string | null>(null);
   const [showMiniBar, setShowMiniBar] = useState(false);
   const [autoFailover, setAutoFailover] = useLocalStorage<boolean>(
@@ -212,10 +228,19 @@ export function App() {
   );
 
   const t = TRANSLATIONS[language];
+  const adminCatalog = useAdminCatalog();
+
+  const baseDirectoryStations = useMemo(
+    () => [...MASPERO_STATIONS, ...webStations],
+    [webStations]
+  );
 
   const allStations = useMemo(
-    () => [...MASPERO_STATIONS, ...webStations, ...customStations],
-    [customStations, webStations]
+    () => [
+      ...applyAdminCatalog(baseDirectoryStations, adminCatalog.catalog),
+      ...customStations,
+    ],
+    [adminCatalog.catalog, baseDirectoryStations, customStations]
   );
 
   useEffect(() => {
@@ -273,10 +298,12 @@ export function App() {
 
   const activeStation = useMemo(
     () =>
+      adminPreviewStation ??
       selectedRecordedQuran ??
       allStations.find((s) => s.id === lastStationId) ??
+      allStations[0] ??
       MASPERO_STATIONS[0],
-    [allStations, lastStationId, selectedRecordedQuran]
+    [adminPreviewStation, allStations, lastStationId, selectedRecordedQuran]
   );
 
   const handlePauseAllRef = useRef<() => void>(() => {});
@@ -418,7 +445,42 @@ export function App() {
     return () => window.clearTimeout(timerId);
   }, [smartToast]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncAdminUrl = () => {
+      if (isAdminEntryUrl(window.location)) {
+        setIsAdminOpen(true);
+      }
+    };
+    window.addEventListener('popstate', syncAdminUrl);
+    window.addEventListener('hashchange', syncAdminUrl);
+    return () => {
+      window.removeEventListener('popstate', syncAdminUrl);
+      window.removeEventListener('hashchange', syncAdminUrl);
+    };
+  }, []);
+
+  const handleCloseAdmin = useCallback(() => {
+    setIsAdminOpen(false);
+    setAdminPreviewStation(null);
+    if (typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      if (url.pathname.replace(/\/+$/, '') === '/admin') {
+        url.pathname = '/';
+      }
+      url.searchParams.delete('admin');
+      if (url.hash === '#admin') {
+        url.hash = '';
+      }
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      // Ignore history errors
+    }
+  }, []);
+
   const hasOpenModal =
+    isAdminOpen ||
     isDrivingModeOpen ||
     isCompetitionOpen ||
     isAiOpen ||
@@ -430,7 +492,8 @@ export function App() {
     isShortcutsOpen;
 
   const handleCloseTopModal = useCallback(() => {
-    if (isDrivingModeOpen) setIsDrivingModeOpen(false);
+    if (isAdminOpen) handleCloseAdmin();
+    else if (isDrivingModeOpen) setIsDrivingModeOpen(false);
     else if (isCompetitionOpen) setIsCompetitionOpen(false);
     else if (isAiOpen) setIsAiOpen(false);
     else if (isAdhkarOpen) setIsAdhkarOpen(false);
@@ -440,8 +503,10 @@ export function App() {
     else if (isAddModalOpen) setIsAddModalOpen(false);
     else if (isShortcutsOpen) setIsShortcutsOpen(false);
   }, [
+    handleCloseAdmin,
     isAddModalOpen,
     isAdhkarOpen,
+    isAdminOpen,
     isAiOpen,
     isCompetitionOpen,
     isDrivingModeOpen,
@@ -496,6 +561,7 @@ export function App() {
 
   const handleSelectStation = useCallback(
     (station: Station) => {
+      setAdminPreviewStation(null);
       setSelectedRecordedQuran(null);
       setRecordedQuranPlaylist([]);
       pendingDeepLinkIdRef.current = null;
@@ -587,6 +653,7 @@ export function App() {
         return;
       }
       pendingDeepLinkIdRef.current = null;
+      setAdminPreviewStation(null);
       setSelectedRecordedQuran(recording);
       setRecordedQuranPlaylist(playlist);
       setHasStartedDailymotion(false);
@@ -629,6 +696,41 @@ export function App() {
       status,
       t.competition,
     ]
+  );
+
+  const handlePreviewAdminStation = useCallback(
+    (station: Station) => {
+      setSelectedRecordedQuran(null);
+      setAdminPreviewStation(station);
+      if (station.streamType === 'maspero-portal') {
+        nativePlayer.stop();
+        setHasStartedDailymotion(false);
+        setHasStartedSoundCloud(false);
+        masperoPopup.openPopup(station);
+        return;
+      }
+      masperoPopup.closePopup();
+      if (station.streamType === 'dailymotion') {
+        nativePlayer.stop();
+        setHasStartedSoundCloud(false);
+        setHasStartedDailymotion(true);
+        setStatus('loading');
+        dmBridgeRef.current?.play();
+        return;
+      }
+      if (station.streamType === 'soundcloud') {
+        nativePlayer.stop();
+        setHasStartedDailymotion(false);
+        setHasStartedSoundCloud(true);
+        setStatus('loading');
+        scBridgeRef.current?.play();
+        return;
+      }
+      setHasStartedDailymotion(false);
+      setHasStartedSoundCloud(false);
+      nativePlayer.loadAndPlay(station);
+    },
+    [masperoPopup, nativePlayer]
   );
 
   const handleShareStation = useCallback(async () => {
@@ -2041,6 +2143,25 @@ export function App() {
             onRecordQuizCompletion={competition.recordQuizCompletion}
             onToast={(msg) => setSmartToast(msg)}
             onClose={() => setIsCompetitionOpen(false)}
+          />
+        )}
+
+        {isAdminOpen && (
+          <AdminManagerModal
+            t={t}
+            language={language}
+            isOpen={isAdminOpen}
+            baseStations={baseDirectoryStations}
+            catalog={adminCatalog.catalog}
+            reportedBrokenIds={stationPulse.reportedBrokenIds}
+            onPreviewStation={handlePreviewAdminStation}
+            onCheckSession={adminCatalog.checkSession}
+            onLogin={adminCatalog.login}
+            onLogout={adminCatalog.logout}
+            onSaveCatalog={adminCatalog.saveCatalog}
+            onRestorePrevious={adminCatalog.restorePreviousCatalog}
+            onToast={(msg) => setSmartToast(msg)}
+            onClose={handleCloseAdmin}
           />
         )}
       </Suspense>

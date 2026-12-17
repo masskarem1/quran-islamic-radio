@@ -388,6 +388,95 @@ export interface TranslationDictionary {
     welcomeSurahsChip: (done: number) => string;
     welcomePointsChip: (pts: number) => string;
   };
+  admin: {
+    loginTitle: string;
+    loginSubtitle: string;
+    passwordLabel: string;
+    passwordPlaceholder: string;
+    loginButton: string;
+    loggingIn: string;
+    logoutButton: string;
+    invalidPasswordError: string;
+    rateLimitedError: string;
+    notConfiguredNotice: string;
+    networkError: string;
+    sessionExpiredError: string;
+    panelTitle: string;
+    panelSubtitle: string;
+    lastPublished: string;
+    neverPublished: string;
+    unsavedBanner: string;
+    savePublishBtn: string;
+    savingBtn: string;
+    discardBtn: string;
+    undoPublishBtn: string;
+    exportBtn: string;
+    importBtn: string;
+    publishedToast: string;
+    restoredPreviousToast: string;
+    importedDraftToast: string;
+    invalidImportToast: string;
+    statsActive: string;
+    statsPinned: string;
+    statsAdded: string;
+    statsEdited: string;
+    statsHidden: string;
+    statsBroken: string;
+    tabs: {
+      manage: string;
+      add: string;
+      reorder: string;
+      broken: string;
+      hidden: string;
+    };
+    searchPlaceholder: string;
+    allCategories: string;
+    sourceFilters: {
+      all: string;
+      added: string;
+      edited: string;
+      pinned: string;
+    };
+    badgeAdded: string;
+    badgeEdited: string;
+    badgePinned: string;
+    testPlay: string;
+    pinBtn: string;
+    unpinBtn: string;
+    editBtn: string;
+    hideBtn: string;
+    deleteBtn: string;
+    restoreBtn: string;
+    restoreAllBtn: string;
+    loadMoreBtn: (remaining: number) => string;
+    noMatches: string;
+    editTitle: string;
+    saveStationEdit: string;
+    cancelEdit: string;
+    addTitle: string;
+    addSubtitle: string;
+    nameArLabel: string;
+    nameEnLabel: string;
+    descArLabel: string;
+    descEnLabel: string;
+    streamUrlLabel: string;
+    detectedTypeLabel: string;
+    categoryLabel: string;
+    logoUrlLabel: string;
+    bitrateLabel: string;
+    pinOnAddLabel: string;
+    addSubmitBtn: string;
+    addedStationToast: string;
+    reorderHint: string;
+    pinTop10StarterBtn: string;
+    addStationToPinPlaceholder: string;
+    moveTop: string;
+    moveUp: string;
+    moveDown: string;
+    noPinnedEmpty: string;
+    noBrokenEmpty: string;
+    noHiddenEmpty: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
@@ -855,6 +944,98 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       welcomeSurahsChip: (done) => `${done}/114 سورة`,
       welcomePointsChip: (pts) => `${pts} نقطة`,
     },
+    admin: {
+      loginTitle: 'لوحة إدارة الإذاعات',
+      loginSubtitle: 'أدخل كلمة مرور المدير لتعديل القنوات والترتيب لجميع الزوار.',
+      passwordLabel: 'كلمة مرور المدير',
+      passwordPlaceholder: 'أدخل كلمة المرور...',
+      loginButton: 'دخول',
+      loggingIn: 'جاري التحقق...',
+      logoutButton: 'تسجيل الخروج',
+      invalidPasswordError: 'كلمة المرور غير صحيحة.',
+      rateLimitedError: 'محاولات كثيرة خاطئة — انتظر 15 دقيقة ثم حاول مجددًا.',
+      notConfiguredNotice:
+        'تنبيه الإعداد: أضف متغير البيئة ADMIN_PASSWORD (وكلمة مرور Redis) في إعدادات Vercel ثم أعد النشر.',
+      networkError: 'تعذر الاتصال بالخادم — تحقق من الإنترنت وحاول مرة أخرى.',
+      sessionExpiredError: 'انتهت جلسة المدير — سجّل الدخول مجددًا ثم احفظ.',
+      panelTitle: 'مركز إدارة الإذاعات الشامل',
+      panelSubtitle: 'أضف أو عدّل أو احذف أو أعد ترتيب الإذاعات — تنعكس التغييرات فورًا لجميع المستخدمين.',
+      lastPublished: 'آخر نشر',
+      neverPublished: 'لم يُنشر تعديل بعد',
+      unsavedBanner: 'لديك تعديلات غير منشورة — اضغط «حفظ ونشر» لتطبيقها لجميع الزوار.',
+      savePublishBtn: 'حفظ ونشر للجميع',
+      savingBtn: 'جاري النشر...',
+      discardBtn: 'تراجع عن المسودة',
+      undoPublishBtn: 'استرجاع آخر نسخة',
+      exportBtn: 'تصدير JSON',
+      importBtn: 'استيراد JSON',
+      publishedToast: 'تم نشر التعديلات بنجاح وستظهر لجميع الزوار فورًا.',
+      restoredPreviousToast: 'تم استرجاع آخر نسخة منشورة بنجاح.',
+      importedDraftToast: 'تم استيراد المسودة — اضغط «حفظ ونشر للجميع» لاعتمادها.',
+      invalidImportToast: 'ملف الإعدادات غير صالح.',
+      statsActive: 'نشطة',
+      statsPinned: 'مثبتة',
+      statsAdded: 'مضافة',
+      statsEdited: 'معدّلة',
+      statsHidden: 'مخفية',
+      statsBroken: 'بلاغات عطل',
+      tabs: {
+        manage: 'إدارة الإذاعات',
+        add: 'إضافة إذاعة',
+        reorder: 'ترتيب وتثبيت',
+        broken: 'بلاغات الأعطال',
+        hidden: 'المخفية',
+      },
+      searchPlaceholder: 'ابحث بالاسم العربي أو الإنجليزي أو الرابط...',
+      allCategories: 'كل التصنيفات',
+      sourceFilters: {
+        all: 'الكل',
+        added: 'المضافة عبر المدير',
+        edited: 'المعدّلة',
+        pinned: 'المثبتة في المقدمة',
+      },
+      badgeAdded: 'مضافة',
+      badgeEdited: 'معدّلة',
+      badgePinned: 'مثبتة',
+      testPlay: 'تشغيل تجريبي',
+      pinBtn: 'تثبيت في المقدمة',
+      unpinBtn: 'إلغاء التثبيت',
+      editBtn: 'تعديل',
+      hideBtn: 'إخفاء للجميع',
+      deleteBtn: 'حذف نهائي',
+      restoreBtn: 'استعادة',
+      restoreAllBtn: 'استعادة الكل',
+      loadMoreBtn: (remaining) => `عرض المزيد (${remaining} متبقي)`,
+      noMatches: 'لا توجد إذاعات مطابقة للبحث.',
+      editTitle: 'تعديل بيانات الإذاعة',
+      saveStationEdit: 'حفظ في المسودة',
+      cancelEdit: 'إلغاء',
+      addTitle: 'إضافة إذاعة أو قناة جديدة للجميع',
+      addSubtitle:
+        'يدعم روابط البث المباشر (MP3/AAC) و HLS (.m3u8) و SoundCloud و Dailymotion.',
+      nameArLabel: 'الاسم بالعربية',
+      nameEnLabel: 'الاسم بالإنجليزية',
+      descArLabel: 'الوصف بالعربية',
+      descEnLabel: 'الوصف بالإنجليزية',
+      streamUrlLabel: 'رابط البث أو القناة',
+      detectedTypeLabel: 'النوع المكتشف',
+      categoryLabel: 'التصنيف',
+      logoUrlLabel: 'رابط الشعار (اختياري)',
+      bitrateLabel: 'الجودة kbps (اختياري)',
+      pinOnAddLabel: 'تثبيت الإذاعة في بداية القائمة فورًا',
+      addSubmitBtn: 'إضافة إلى المسودة',
+      addedStationToast: 'تمت إضافة الإذاعة إلى المسودة — اضغط «حفظ ونشر للجميع» لتفعيلها.',
+      reorderHint:
+        'اسحب البطاقات لتغيير الترتيب أو استخدم أزرار التحريك للأعلى والأسفل على الموبايل. تظهر الإذاعات المثبتة بهذا الترتيب تمامًا في أعلى القائمة.',
+      pinTop10StarterBtn: 'استيراد أول 10 إذاعات حالية للترتيب',
+      addStationToPinPlaceholder: 'ابحث لإضافة إذاعة إلى قائمة الترتيب...',
+      moveTop: 'للمقدمة',
+      moveUp: 'أعلى',
+      moveDown: 'أسفل',
+      noPinnedEmpty: 'لا توجد إذاعات مثبتة حاليًا. ثبّت إذاعات من تبويب «إدارة الإذاعات» أو ابدأ بأول 10 إذاعات.',
+      noBrokenEmpty: 'لا توجد بلاغات أعطال مفتوحة حاليًا بحمد الله.',
+      noHiddenEmpty: 'لا توجد إذاعات مخفية حاليًا.',
+    },
   },
   en: {
     appName: 'Quran & Islamic Radio',
@@ -1319,6 +1500,98 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       welcomeCardCta: 'Enter Arena',
       welcomeSurahsChip: (done) => `${done}/114 Surahs`,
       welcomePointsChip: (pts) => `${pts} pts`,
+    },
+    admin: {
+      loginTitle: 'Station Manager Access',
+      loginSubtitle: 'Enter the manager password to add, edit, hide, or rearrange stations globally.',
+      passwordLabel: 'Manager Password',
+      passwordPlaceholder: 'Enter password...',
+      loginButton: 'Sign In',
+      loggingIn: 'Verifying...',
+      logoutButton: 'Sign Out',
+      invalidPasswordError: 'Incorrect password.',
+      rateLimitedError: 'Too many failed attempts — please wait 15 minutes and try again.',
+      notConfiguredNotice:
+        'Setup required: set ADMIN_PASSWORD (and Redis env vars) in Vercel Project Environment Variables, then redeploy.',
+      networkError: 'Network error — please check your connection and try again.',
+      sessionExpiredError: 'Manager session expired — please sign in again to publish.',
+      panelTitle: 'Global Station Manager',
+      panelSubtitle: 'Add, edit, delete, or reorder stations — published changes go live for every visitor.',
+      lastPublished: 'Last published',
+      neverPublished: 'Not published yet',
+      unsavedBanner: 'You have unpublished draft changes — click "Save & Publish" to apply them for all visitors.',
+      savePublishBtn: 'Save & Publish',
+      savingBtn: 'Publishing...',
+      discardBtn: 'Discard Draft',
+      undoPublishBtn: 'Undo Last Publish',
+      exportBtn: 'Export JSON',
+      importBtn: 'Import JSON',
+      publishedToast: 'Changes published globally for all visitors.',
+      restoredPreviousToast: 'Previous published catalog restored.',
+      importedDraftToast: 'Draft imported — click "Save & Publish" to make it live.',
+      invalidImportToast: 'Invalid catalog backup file.',
+      statsActive: 'Active',
+      statsPinned: 'Pinned',
+      statsAdded: 'Added',
+      statsEdited: 'Edited',
+      statsHidden: 'Hidden',
+      statsBroken: 'Reported Broken',
+      tabs: {
+        manage: 'Manage Stations',
+        add: 'Add Station',
+        reorder: 'Rearrange & Pin',
+        broken: 'Reported Broken',
+        hidden: 'Hidden',
+      },
+      searchPlaceholder: 'Search Arabic name, English name, or URL...',
+      allCategories: 'All Categories',
+      sourceFilters: {
+        all: 'All',
+        added: 'Manager Added',
+        edited: 'Edited',
+        pinned: 'Pinned First',
+      },
+      badgeAdded: 'Added',
+      badgeEdited: 'Edited',
+      badgePinned: 'Pinned',
+      testPlay: 'Test Play',
+      pinBtn: 'Pin to Top',
+      unpinBtn: 'Unpin',
+      editBtn: 'Edit',
+      hideBtn: 'Hide Globally',
+      deleteBtn: 'Delete',
+      restoreBtn: 'Restore',
+      restoreAllBtn: 'Restore All',
+      loadMoreBtn: (remaining) => `Load More (${remaining} remaining)`,
+      noMatches: 'No stations match your filter.',
+      editTitle: 'Edit Station Details',
+      saveStationEdit: 'Save to Draft',
+      cancelEdit: 'Cancel',
+      addTitle: 'Add New Global Station',
+      addSubtitle:
+        'Supports direct audio (MP3/AAC), HLS (.m3u8), SoundCloud, and Dailymotion URLs.',
+      nameArLabel: 'Arabic Name',
+      nameEnLabel: 'English Name',
+      descArLabel: 'Arabic Description',
+      descEnLabel: 'English Description',
+      streamUrlLabel: 'Stream or Track URL',
+      detectedTypeLabel: 'Detected Stream Type',
+      categoryLabel: 'Category',
+      logoUrlLabel: 'Logo URL (optional)',
+      bitrateLabel: 'Bitrate kbps (optional)',
+      pinOnAddLabel: 'Pin this station to the top immediately',
+      addSubmitBtn: 'Add to Draft',
+      addedStationToast: 'Station added to draft — click "Save & Publish" to go live.',
+      reorderHint:
+        'Drag rows to reorder or use Top / Up / Down buttons on mobile. Pinned stations appear in this exact order first.',
+      pinTop10StarterBtn: 'Pin Current Top 10 Stations',
+      addStationToPinPlaceholder: 'Search a station to add to pinned order...',
+      moveTop: 'Top',
+      moveUp: 'Up',
+      moveDown: 'Down',
+      noPinnedEmpty: 'No pinned stations yet. Pin stations from "Manage Stations" or load the current Top 10.',
+      noBrokenEmpty: 'No active broken-stream reports right now.',
+      noHiddenEmpty: 'No hidden stations right now.',
     },
   },
 };
