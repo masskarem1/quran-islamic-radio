@@ -79,12 +79,12 @@ export const StationCard = memo(function StationCard({
           : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
       }`}
     >
-      {/* Top Row: Logo + Full Title + Play Indicator */}
-      <div className="flex items-start gap-3">
+      {/* Top Row: Logo + Full Unobstructed Title */}
+      <div className="flex items-center gap-3">
         <StationLogo
           station={station}
           language={language}
-          sizeClass="w-11 h-11 sm:w-14 sm:h-14"
+          sizeClass="w-11 h-11 sm:w-12 sm:h-12"
           isLive={isActivePlaying}
         />
 
@@ -93,24 +93,6 @@ export const StationCard = memo(function StationCard({
             {primaryName}
           </h3>
         </div>
-
-        <span
-          className={`shrink-0 mt-0.5 w-10 h-10 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-colors ${
-            isActivePlaying || isActiveLoading
-              ? 'bg-[var(--accent-gold)] text-[#0b101b]'
-              : 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] group-hover:bg-[var(--accent-gold)] group-hover:text-[#0b101b]'
-          }`}
-        >
-          {isPortalOnly ? (
-            <ExternalLink className="w-4 h-4" />
-          ) : isActiveLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : isActivePlaying ? (
-            <Pause className="w-4 h-4 fill-current" />
-          ) : (
-            <Play className="w-4 h-4 fill-current" />
-          )}
-        </span>
       </div>
 
       {/* Bottom Row: Clean Metadata & Favorite/Delete */}
@@ -235,6 +217,24 @@ export const StationCard = memo(function StationCard({
               <Trash2 className="w-4 h-4" />
             </button>
           )}
+
+          <span
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+              isActivePlaying || isActiveLoading
+                ? 'bg-[var(--accent-gold)] text-[#0b101b]'
+                : 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] group-hover:bg-[var(--accent-gold)] group-hover:text-[#0b101b]'
+            }`}
+          >
+            {isPortalOnly ? (
+              <ExternalLink className="w-4 h-4" />
+            ) : isActiveLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : isActivePlaying ? (
+              <Pause className="w-4 h-4 fill-current" />
+            ) : (
+              <Play className="w-4 h-4 fill-current" />
+            )}
+          </span>
         </div>
       </div>
     </article>

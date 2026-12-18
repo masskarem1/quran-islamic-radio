@@ -185,7 +185,7 @@ function SurahCard({
           onSelect();
         }
       }}
-      className={`group relative overflow-hidden rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer select-none ${
+      className={`group relative overflow-hidden rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer select-none ${
         isHighlighted
           ? 'bg-[var(--bg-surface)] border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/45 shadow-md'
           : 'bg-[var(--bg-app)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] hover:border-[var(--accent-gold)]/60'
@@ -197,201 +197,215 @@ function SurahCard({
         radiusPx={16}
       />
 
-      <div className="relative z-10 flex items-center gap-3 min-w-0 flex-1">
-        {/* Ornamental Islamic Number Badge */}
-        <div className="relative w-11 h-11 shrink-0 flex items-center justify-center">
-          <span
-            aria-hidden="true"
-            className={`absolute inset-1 rounded-lg rotate-45 border transition-colors ${
-              isSurahDone
-                ? 'bg-emerald-500/20 border-emerald-500'
-                : isHighlighted
-                ? 'bg-[var(--accent-gold-soft)] border-[var(--accent-gold)]'
-                : 'bg-[var(--bg-surface-elevated)] border-[var(--border-strong)] group-hover:border-[var(--accent-gold)]/60'
-            }`}
-          />
-          <span
-            dir="ltr"
-            className={`relative z-10 text-xs font-mono-tech font-extrabold tabular-nums ${
-              isSurahDone
-                ? 'text-emerald-400'
-                : isHighlighted
-                ? 'text-[var(--accent-gold)]'
-                : 'text-[var(--text-primary)]'
-            }`}
-          >
-            {surah.number}
-          </span>
-        </div>
+      {/* Top Visual Content: Full-Width Surah Title, Reciter & Progress */}
+      <div className="relative z-10 flex flex-col gap-2.5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
+          {/* Ornamental Islamic Number Badge */}
+          <div className="relative w-10 h-10 shrink-0 flex items-center justify-center">
+            <span
+              aria-hidden="true"
+              className={`absolute inset-1 rounded-lg rotate-45 border transition-colors ${
+                isSurahDone
+                  ? 'bg-emerald-500/20 border-emerald-500'
+                  : isHighlighted
+                  ? 'bg-[var(--accent-gold-soft)] border-[var(--accent-gold)]'
+                  : 'bg-[var(--bg-surface-elevated)] border-[var(--border-strong)] group-hover:border-[var(--accent-gold)]/60'
+              }`}
+            />
+            <span
+              dir="ltr"
+              className={`relative z-10 text-xs font-mono-tech font-extrabold tabular-nums ${
+                isSurahDone
+                  ? 'text-emerald-400'
+                  : isHighlighted
+                  ? 'text-[var(--accent-gold)]'
+                  : 'text-[var(--text-primary)]'
+              }`}
+            >
+              {surah.number}
+            </span>
+          </div>
 
-        <div className="min-w-0 flex-1">
-          <h3 className="text-[15px] font-extrabold text-[var(--text-primary)] leading-snug break-words">
-            {surahTitle}
-          </h3>
-          {isCardPlaying ? (
-            <div className="mt-1 flex items-center gap-1.5">
-              <EqualizerBars active size="sm" />
-              <span className="text-[11px] font-bold text-[var(--accent-gold)]">
-                {t.seek.recordedStatus}
-              </span>
-            </div>
-          ) : reciterName ? (
-            <p className="mt-0.5 text-[11px] text-[var(--text-muted)] leading-snug break-words">
-              {reciterName}
-            </p>
-          ) : null}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[15px] sm:text-base font-extrabold text-[var(--text-primary)] leading-snug break-words">
+                {surahTitle}
+              </h3>
 
-          {isSurahDone ? (
-            <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-400">
-                <Check className="w-3 h-3" />
-                <span>{t.competition.surahCompletedShort}</span>
-              </span>
-              {effectiveDuration > 0 && (
-                <bdi
-                  dir="ltr"
-                  className="text-[10px] font-mono-tech text-[var(--text-muted)]"
-                >
-                  {formatPlaybackTime(effectiveDuration)}
-                </bdi>
+              {isCardPlaying && (
+                <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/35">
+                  <EqualizerBars active size="sm" />
+                  <span className="text-[10px] font-extrabold text-[var(--accent-gold)] whitespace-nowrap">
+                    {t.seek.recordedStatus}
+                  </span>
+                </span>
               )}
             </div>
-          ) : pct > 0 && effectiveDuration > 0 ? (
-            <div className="mt-1 flex items-center gap-1.5 flex-wrap">
-              <bdi
-                dir="ltr"
-                className="text-[11px] font-mono-tech font-bold text-[var(--accent-gold)]"
-              >
-                {formatPlaybackTime(effectiveListened)} /{' '}
-                {formatPlaybackTime(effectiveDuration)}
-              </bdi>
-              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]">
-                {t.competition.surahRemainingBadge(
-                  formatPlaybackTime(remainingSec),
-                  pct
-                )}
-              </span>
-            </div>
-          ) : null}
+
+            {reciterName && (
+              <p className="mt-0.5 text-xs text-[var(--text-muted)] truncate">
+                {reciterName}
+              </p>
+            )}
+          </div>
         </div>
+
+        {(isSurahDone || (pct > 0 && effectiveDuration > 0)) && (
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--bg-surface-elevated)]/75 border border-[var(--border-subtle)]/70">
+            {isSurahDone ? (
+              <>
+                <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-400 whitespace-nowrap">
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{t.competition.surahCompletedShort}</span>
+                </span>
+                {effectiveDuration > 0 && (
+                  <bdi
+                    dir="ltr"
+                    className="text-[11px] font-mono-tech text-[var(--text-muted)] whitespace-nowrap"
+                  >
+                    {formatPlaybackTime(effectiveDuration)}
+                  </bdi>
+                )}
+              </>
+            ) : (
+              <>
+                <bdi
+                  dir="ltr"
+                  className="text-[11px] font-mono-tech font-bold text-[var(--accent-gold)] whitespace-nowrap"
+                >
+                  {formatPlaybackTime(effectiveListened)} /{' '}
+                  {formatPlaybackTime(effectiveDuration)}
+                </bdi>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] whitespace-nowrap">
+                  {t.competition.surahRemainingBadge(
+                    formatPlaybackTime(remainingSec),
+                    pct
+                  )}
+                </span>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Action Buttons */}
-      <div className="relative z-10 shrink-0 flex items-center gap-1.5">
-        {hasToggleCompletion && onToggleCompleted && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleCompleted();
-            }}
-            title={
-              isSurahDone
-                ? t.competition.khatmahUnmarkTooltip
-                : t.competition.khatmahMarkTooltip
-            }
-            aria-label={
-              isSurahDone
-                ? t.competition.khatmahUnmarkTooltip
-                : t.competition.khatmahMarkTooltip
-            }
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-              isSurahDone
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-emerald-400'
-            }`}
-          >
-            <CheckCircle2 className="w-4 h-4" />
-          </button>
-        )}
+      {/* Bottom Action Bar */}
+      <div className="relative z-10 flex items-center justify-between gap-2 pt-2.5 border-t border-[var(--border-subtle)]/80">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {hasToggleCompletion && onToggleCompleted && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleCompleted();
+              }}
+              title={
+                isSurahDone
+                  ? t.competition.khatmahUnmarkTooltip
+                  : t.competition.khatmahMarkTooltip
+              }
+              aria-label={
+                isSurahDone
+                  ? t.competition.khatmahUnmarkTooltip
+                  : t.competition.khatmahMarkTooltip
+              }
+              className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                isSurahDone
+                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                  : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-emerald-400'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4" />
+            </button>
+          )}
 
-        {onToggleRepeat && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleRepeat();
-            }}
-            aria-pressed={Boolean(repeatBadge)}
-            title={
-              repeatBadge
-                ? `${t.seek.repeatOn} (${repeatBadge})`
-                : t.seek.repeatOff
-            }
-            aria-label={
-              repeatBadge
-                ? `${t.seek.repeatOn} (${repeatBadge})`
-                : t.seek.repeatOff
-            }
-            className={`h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-              repeatBadge
-                ? 'px-2 gap-1 bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/45'
-                : 'w-8 bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-[var(--accent-gold)]'
-            }`}
-          >
-            {repeatBadge ? (
-              <>
-                <Repeat1 className="w-3.5 h-3.5 shrink-0" />
-                <bdi
-                  dir="ltr"
-                  className="text-[10px] font-mono-tech font-extrabold tabular-nums"
-                >
-                  {repeatBadge}
-                </bdi>
-              </>
-            ) : (
-              <Repeat className="w-4 h-4" />
-            )}
-          </button>
-        )}
+          {onToggleRepeat && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleRepeat();
+              }}
+              aria-pressed={Boolean(repeatBadge)}
+              title={
+                repeatBadge
+                  ? `${t.seek.repeatOn} (${repeatBadge})`
+                  : t.seek.repeatOff
+              }
+              aria-label={
+                repeatBadge
+                  ? `${t.seek.repeatOn} (${repeatBadge})`
+                  : t.seek.repeatOff
+              }
+              className={`h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                repeatBadge
+                  ? 'px-2.5 gap-1 bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/45'
+                  : 'w-8 bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-[var(--accent-gold)]'
+              }`}
+            >
+              {repeatBadge ? (
+                <>
+                  <Repeat1 className="w-3.5 h-3.5 shrink-0" />
+                  <bdi
+                    dir="ltr"
+                    className="text-[10px] font-mono-tech font-extrabold tabular-nums"
+                  >
+                    {repeatBadge}
+                  </bdi>
+                </>
+              ) : (
+                <Repeat className="w-4 h-4" />
+              )}
+            </button>
+          )}
 
-        {onToggleOfflineSave && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleOfflineSave();
-            }}
-            title={
-              downloadPct !== null
-                ? t.offline.cancelDownload
-                : isSavedOffline
-                ? t.offline.savedOffline
-                : t.offline.saveOffline
-            }
-            aria-label={
-              downloadPct !== null
-                ? `${t.offline.downloadingPct(downloadPct)} — ${t.offline.cancelDownload}`
-                : isSavedOffline
-                ? t.offline.savedOffline
-                : t.offline.saveOffline
-            }
-            aria-pressed={isSavedOffline}
-            className={`h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-              downloadPct !== null
-                ? 'px-2 gap-1 bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/45'
-                : isSavedOffline
-                ? 'w-8 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                : 'w-8 bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-emerald-400'
-            }`}
-          >
-            {downloadPct !== null ? (
-              <>
-                <LoaderCircle className="w-3.5 h-3.5 animate-spin shrink-0" />
-                <bdi
-                  dir="ltr"
-                  className="text-[10px] font-mono-tech font-extrabold tabular-nums"
-                >
-                  {downloadPct}%
-                </bdi>
-              </>
-            ) : isSavedOffline ? (
-              <HardDrive className="w-3.5 h-3.5" />
-            ) : (
-              <ArrowDownToLine className="w-4 h-4" />
-            )}
-          </button>
-        )}
+          {onToggleOfflineSave && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleOfflineSave();
+              }}
+              title={
+                downloadPct !== null
+                  ? t.offline.cancelDownload
+                  : isSavedOffline
+                  ? t.offline.savedOffline
+                  : t.offline.saveOffline
+              }
+              aria-label={
+                downloadPct !== null
+                  ? `${t.offline.downloadingPct(downloadPct)} — ${t.offline.cancelDownload}`
+                  : isSavedOffline
+                  ? t.offline.savedOffline
+                  : t.offline.saveOffline
+              }
+              aria-pressed={isSavedOffline}
+              className={`h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+                downloadPct !== null
+                  ? 'px-2.5 gap-1 bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/45'
+                  : isSavedOffline
+                  ? 'w-8 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                  : 'w-8 bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-emerald-400'
+              }`}
+            >
+              {downloadPct !== null ? (
+                <>
+                  <LoaderCircle className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  <bdi
+                    dir="ltr"
+                    className="text-[10px] font-mono-tech font-extrabold tabular-nums"
+                  >
+                    {downloadPct}%
+                  </bdi>
+                </>
+              ) : isSavedOffline ? (
+                <HardDrive className="w-3.5 h-3.5" />
+              ) : (
+                <ArrowDownToLine className="w-4 h-4" />
+              )}
+            </button>
+          )}
+        </div>
 
         <button
           type="button"
@@ -400,9 +414,9 @@ function SurahCard({
             onPlayClick();
           }}
           aria-label={`${isCardPlaying ? t.pause : t.play} ${surahTitle}`}
-          className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+          className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
             isCardPlaying || isCardLoading
-              ? 'bg-[var(--accent-gold)] text-[#0b101b]'
+              ? 'bg-[var(--accent-gold)] text-[#0b101b] shadow-sm'
               : 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] group-hover:bg-[var(--accent-gold)] group-hover:text-[#0b101b]'
           }`}
         >
