@@ -3,7 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="application-name" content="إذاعات القرآن والإسلام" />
+    <meta name="robots" content="index, follow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="format-detection" content="telephone=no" />
     <meta name="theme-color" content="#0b101b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="القرآن راديو" />
     <meta
       name="description"
       content="استمع إلى أشهر إذاعات القرآن الكريم والإذاعات الإسلامية من مصر والعالم الإسلامي بث مباشر على مدار الساعة من المتصفح بدون تحميل — Live Holy Quran &amp; Islamic Radio streaming."
@@ -30,6 +39,10 @@
       property="og:image"
       content="https://quran-islamic-radio.vercel.app/og-card.png"
     />
+    <meta
+      property="og:image:alt"
+      content="إذاعات القرآن والإسلام — بث مباشر وتلاوات قرآنية مسجلة"
+    />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="ar_EG" />
@@ -47,15 +60,55 @@
       name="twitter:image"
       content="https://quran-islamic-radio.vercel.app/og-card.png"
     />
+    <meta
+      name="twitter:image:alt"
+      content="إذاعات القرآن والإسلام — بث مباشر وتلاوات قرآنية مسجلة"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "إذاعات القرآن والإسلام",
+        "alternateName": "Quran & Islamic Radio",
+        "url": "https://quran-islamic-radio.vercel.app/",
+        "description": "تطبيق PWA لبث إذاعات القرآن الكريم والإذاعات الإسلامية والاستماع للتلاوات القرآنية المسجلة.",
+        "applicationCategory": "MusicApplication",
+        "operatingSystem": "Any",
+        "inLanguage": ["ar", "en"],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main
+        style="
+          min-height: 100vh;
+          display: grid;
+          place-items: center;
+          padding: 24px;
+          box-sizing: border-box;
+          background: #0b101b;
+          color: #f4f1ea;
+          font-family: Cairo, system-ui, sans-serif;
+          text-align: center;
+          direction: rtl;
+        "
+      >
+        <p>يرجى تفعيل JavaScript لتشغيل تطبيق إذاعات القرآن والإسلام.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
