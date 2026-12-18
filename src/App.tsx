@@ -44,6 +44,7 @@ import { useStationPulse } from './hooks/useStationPulse';
 import { useQuranReminders } from './hooks/useQuranReminders';
 import { useCompetition } from './hooks/useCompetition';
 import { useMobileBackNavigation } from './hooks/useMobileBackNavigation';
+import { useOfflineLibrary } from './hooks/useOfflineLibrary';
 import { useAdminCatalog } from './hooks/useAdminCatalog';
 import {
   applyAdminCatalog,
@@ -94,6 +95,7 @@ import { StationCard } from './components/StationCard';
 import { MiniPlayerBar } from './components/MiniPlayerBar';
 import { PipPlayerContent } from './components/PipPlayerContent';
 import { RecordedQuranSection } from './components/RecordedQuranSection';
+import { OfflineLibraryModal } from './components/OfflineLibraryModal';
 import { useIsSeekable } from './components/SeekBar';
 
 const AddStationModal = lazy(() =>
@@ -197,6 +199,7 @@ export function App() {
   const [isDrivingModeOpen, setIsDrivingModeOpen] = useState(false);
   const [isRemindersOpen, setIsRemindersOpen] = useState(false);
   const [isCompetitionOpen, setIsCompetitionOpen] = useState(false);
+  const [isOfflineOpen, setIsOfflineOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(() =>
     typeof window !== 'undefined' ? isAdminEntryUrl(window.location) : false
   );
@@ -249,6 +252,7 @@ export function App() {
 
   const t = TRANSLATIONS[language];
   const adminCatalog = useAdminCatalog();
+  const offlineLib = useOfflineLibrary();
 
   const baseDirectoryStations = useMemo(
     () => [...MASPERO_STATIONS, ...webStations],
@@ -352,6 +356,8 @@ export function App() {
     volume: effectiveVolume,
     muted,
     shouldRepeatOnEnd: handleShouldRepeatOnEnd,
+    hasOfflineCopy: offlineLib.hasOfflineCopy,
+    resolveOfflineUrl: offlineLib.resolveOfflineBlobUrl,
     onStatusChange: setStatus,
     onStreamFailed: (failed) => handleStreamFailoverRef.current(failed),
     onTrackEnded: (ended, willRepeat) =>
@@ -523,6 +529,7 @@ export function App() {
   const hasOpenModal =
     isAdminOpen ||
     isDrivingModeOpen ||
+    isOfflineOpen ||
     isCompetitionOpen ||
     isAiOpen ||
     isAdhkarOpen ||
@@ -535,6 +542,7 @@ export function App() {
   const handleCloseTopModal = useCallback(() => {
     if (isAdminOpen) handleCloseAdmin();
     else if (isDrivingModeOpen) setIsDrivingModeOpen(false);
+    else if (isOfflineOpen) setIsOfflineOpen(false);
     else if (isCompetitionOpen) setIsCompetitionOpen(false);
     else if (isAiOpen) setIsAiOpen(false);
     else if (isAdhkarOpen) setIsAdhkarOpen(false);
@@ -551,6 +559,7 @@ export function App() {
     isAiOpen,
     isCompetitionOpen,
     isDrivingModeOpen,
+    isOfflineOpen,
     isRemindersOpen,
     isShortcutsOpen,
     isStatsOpen,
@@ -820,6 +829,64 @@ export function App() {
       handleSetRepeatTarget,
       repeatTarget,
       selectedRecordedQuran?.id,
+    ]
+  );
+
+  const handleToggleOfflineSave = useCallback(
+    async (station: Station) => {
+      if (offlineLib.downloadingMap[station.id]) {
+        offlineLib.cancelDownload(station.id);
+        return;
+      }
+      const label = language === 'ar' ? station.nameAr : station.nameEn;
+      if (offlineLib.savedIds.has(station.id)) {
+        await offlineLib.removeTrack(station.id);
+        setSmartToast(t.offline.removedToast(label));
+        return;
+      }
+      const res = await offlineLib.downloadTrack(station);
+      if (res.ok) {
+        setSmartToast(t.offline.savedToast(label));
+      } else if (res.error === 'quota') {
+        setSmartToast(t.offline.quotaToast);
+      } else if (res.error !== 'aborted') {
+        setSmartToast(t.offline.failedToast);
+      }
+    },
+    [language, offlineLib, t.offline]
+  );
+
+  const handlePlayOfflineTrack = useCallback(
+    (station: Station) => {
+      if (
+        station.id === activeStation.id &&
+        (status === 'playing' || status === 'loading')
+      ) {
+        nativePlayer.pause();
+        return;
+      }
+      if (station.id.startsWith('recorded-quran-')) {
+        const savedPlaylist = offlineLib.savedTracks
+          .map((item) => item.station)
+          .filter((item) => item.id.startsWith('recorded-quran-'));
+        handleSelectRecordedQuran(
+          station,
+          savedPlaylist.length > 0 ? savedPlaylist : [station]
+        );
+        navigateToSection('recorded');
+        return;
+      }
+      navigateToSection('radio');
+      handleSelectStation(station);
+    },
+    [
+      activeStation.id,
+      handleSelectRecordedQuran,
+      handleSelectStation,
+      nativePlayer,
+      navigateToSection,
+      offlineLib.savedTracks,
+      status,
     ]
   );
 
@@ -1619,6 +1686,8 @@ export function App() {
         onOpenStats={() => setIsStatsOpen(true)}
         onOpenCompetition={() => setIsCompetitionOpen(true)}
         weeklyPoints={competition.weeklyPoints}
+        offlineCount={offlineLib.savedTracks.length}
+        onOpenOffline={() => setIsOfflineOpen(true)}
         onOpenVisitors={() => setIsVisitorsOpen(true)}
         foreverVisitorsCount={
           visitorStats.data?.configured ? (visitorStats.data.unique?.forever ?? 0) : null
@@ -1696,6 +1765,8 @@ export function App() {
             onOpenReminders={() => setIsRemindersOpen(true)}
             onOpenAi={() => setIsAiOpen(true)}
             onOpenCompetition={() => setIsCompetitionOpen(true)}
+            offlineCount={offlineLib.savedTracks.length}
+            onOpenOffline={() => setIsOfflineOpen(true)}
             weeklyPoints={competition.weeklyPoints}
             completedSurahsCount={competition.completedSurahs.length}
             communityTodayMinutes={
@@ -1755,6 +1826,13 @@ export function App() {
                   repeatPlayNumber={repeatPlayNumber}
                   onSetRepeatTarget={handleSetRepeatTarget}
                   onShouldRepeatOnEnd={handleShouldRepeatOnEnd}
+                  isSavedOffline={offlineLib.savedIds.has(selectedRecordedQuran.id)}
+                  downloadProgressPct={
+                    offlineLib.downloadingMap[selectedRecordedQuran.id]?.pct ?? null
+                  }
+                  onToggleOfflineSave={() =>
+                    void handleToggleOfflineSave(selectedRecordedQuran)
+                  }
                 />
               </div>
             )}
@@ -1771,8 +1849,12 @@ export function App() {
               khatmahCount={competition.khatmahCount}
               repeatTarget={repeatTarget}
               repeatPlayNumber={repeatPlayNumber}
+              savedOfflineIds={offlineLib.savedIds}
+              downloadingMap={offlineLib.downloadingMap}
               onToggleSurahCompleted={competition.toggleSurahCompleted}
               onToggleRepeatSurah={handleToggleRepeatForSurah}
+              onToggleOfflineSave={(st) => void handleToggleOfflineSave(st)}
+              onOpenOfflineLibrary={() => setIsOfflineOpen(true)}
               onOpenCompetition={() => setIsCompetitionOpen(true)}
             />
           </>
@@ -1856,6 +1938,13 @@ export function App() {
                 repeatPlayNumber={repeatPlayNumber}
                 onSetRepeatTarget={handleSetRepeatTarget}
                 onShouldRepeatOnEnd={handleShouldRepeatOnEnd}
+                isSavedOffline={offlineLib.savedIds.has(activeStation.id)}
+                downloadProgressPct={
+                  offlineLib.downloadingMap[activeStation.id]?.pct ?? null
+                }
+                onToggleOfflineSave={() =>
+                  void handleToggleOfflineSave(activeStation)
+                }
               />
             </div>
 
@@ -2322,6 +2411,37 @@ export function App() {
             onRestorePrevious={adminCatalog.restorePreviousCatalog}
             onToast={(msg) => setSmartToast(msg)}
             onClose={handleCloseAdmin}
+          />
+        )}
+        {isOfflineOpen && (
+          <OfflineLibraryModal
+            t={t}
+            language={language}
+            isOpen={isOfflineOpen}
+            isOnline={offlineLib.isOnline}
+            savedTracks={offlineLib.savedTracks}
+            totalSizeBytes={offlineLib.totalSizeBytes}
+            activeStationId={activeStation.id}
+            status={status}
+            onPlayTrack={handlePlayOfflineTrack}
+            onRemoveTrack={(id) => {
+              const target = offlineLib.savedTracks.find((m) => m.id === id);
+              void offlineLib.removeTrack(id).then(() => {
+                if (target) {
+                  const name =
+                    language === 'ar'
+                      ? target.station.nameAr
+                      : target.station.nameEn;
+                  setSmartToast(t.offline.removedToast(name));
+                }
+              });
+            }}
+            onClearAll={() => {
+              void offlineLib.clearAll().then(() => {
+                setSmartToast(t.offline.clearedToast);
+              });
+            }}
+            onClose={() => setIsOfflineOpen(false)}
           />
         )}
       </Suspense>

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
+  ArrowDownToLine,
   Car,
   ChevronDown,
   ExternalLink,
   Flag,
   Globe,
+  HardDrive,
   Loader2,
   Maximize2,
   Minimize2,
@@ -38,6 +40,7 @@ import {
 import { EqualizerBars } from './EqualizerBars';
 import { SeekBar, useIsSeekable } from './SeekBar';
 import { StationLogo } from './StationLogo';
+import { isOfflineDownloadable } from '../utils/offlineAudioStore';
 import {
   formatRepeatBadge,
   isNonLiveCard,
@@ -92,6 +95,9 @@ interface NowPlayingDeckProps {
   repeatPlayNumber?: number;
   onSetRepeatTarget?: (target: RepeatTarget) => void;
   onShouldRepeatOnEnd?: () => boolean;
+  isSavedOffline?: boolean;
+  downloadProgressPct?: number | null;
+  onToggleOfflineSave?: () => void;
 }
 
 export function NowPlayingDeck({
@@ -138,6 +144,9 @@ export function NowPlayingDeck({
   repeatPlayNumber = 1,
   onSetRepeatTarget,
   onShouldRepeatOnEnd,
+  isSavedOffline = false,
+  downloadProgressPct = null,
+  onToggleOfflineSave,
 }: NowPlayingDeckProps) {
   const [monitorExpanded, setMonitorExpanded] = useState(false);
   const [sleepMenuOpen, setSleepMenuOpen] = useState(false);
@@ -720,6 +729,56 @@ export function NowPlayingDeck({
                   </span>
                 </button>
               )}
+
+              {(isOfflineDownloadable(station) ||
+                (station.streamType === 'audio' && isRecordedMedia)) &&
+                onToggleOfflineSave && (
+                  <button
+                    type="button"
+                    onClick={onToggleOfflineSave}
+                    aria-pressed={isSavedOffline}
+                    aria-label={
+                      downloadProgressPct !== null
+                        ? `${t.offline.downloadingPct(downloadProgressPct)} — ${t.offline.cancelDownload}`
+                        : isSavedOffline
+                        ? t.offline.savedOffline
+                        : t.offline.saveOffline
+                    }
+                    title={
+                      downloadProgressPct !== null
+                        ? t.offline.cancelDownload
+                        : isSavedOffline
+                        ? t.offline.savedOffline
+                        : t.offline.saveOffline
+                    }
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                      downloadProgressPct !== null
+                        ? 'bg-[var(--accent-gold-soft)] border-[var(--accent-gold)]/45 text-[var(--accent-gold)]'
+                        : isSavedOffline
+                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                        : 'bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-emerald-400'
+                    }`}
+                  >
+                    {downloadProgressPct !== null ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span className="font-mono-tech">
+                          {t.offline.downloadingPct(downloadProgressPct)}
+                        </span>
+                      </>
+                    ) : isSavedOffline ? (
+                      <>
+                        <HardDrive className="w-3.5 h-3.5" />
+                        <span>{t.offline.savedOffline}</span>
+                      </>
+                    ) : (
+                      <>
+                        <ArrowDownToLine className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">{t.offline.saveOffline}</span>
+                      </>
+                    )}
+                  </button>
+                )}
 
               {!isPortalOnly && (
                 <button

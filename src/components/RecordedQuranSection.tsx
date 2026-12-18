@@ -7,10 +7,12 @@ import {
   useSyncExternalStore,
 } from 'react';
 import {
+  ArrowDownToLine,
   Check,
   CheckCircle2,
   ChevronDown,
   ExternalLink,
+  HardDrive,
   Layers,
   LoaderCircle,
   Pause,
@@ -67,8 +69,12 @@ interface RecordedQuranSectionProps {
   khatmahCount?: number;
   repeatTarget?: RepeatTarget;
   repeatPlayNumber?: number;
+  savedOfflineIds?: Set<string>;
+  downloadingMap?: Record<string, { pct: number }>;
   onToggleSurahCompleted?: (surahNumber: number) => void;
   onToggleRepeatSurah?: (recording: Station, playlist: Station[]) => void;
+  onToggleOfflineSave?: (recording: Station) => void;
+  onOpenOfflineLibrary?: () => void;
   onOpenCompetition?: () => void;
 }
 
@@ -87,6 +93,8 @@ interface SurahCardProps {
   isHighlighted: boolean;
   isSurahDone: boolean;
   repeatBadge?: string | null;
+  isSavedOffline?: boolean;
+  downloadPct?: number | null;
   storedProgress?: SurahListeningProgress;
   progressStore?: PlaybackProgressStore;
   hasToggleCompletion: boolean;
@@ -94,6 +102,7 @@ interface SurahCardProps {
   onPlayClick: () => void;
   onToggleCompleted?: () => void;
   onToggleRepeat?: () => void;
+  onToggleOfflineSave?: () => void;
 }
 
 function SurahCard({
@@ -107,6 +116,8 @@ function SurahCard({
   isHighlighted,
   isSurahDone,
   repeatBadge = null,
+  isSavedOffline = false,
+  downloadPct = null,
   storedProgress,
   progressStore,
   hasToggleCompletion,
@@ -114,6 +125,7 @@ function SurahCard({
   onPlayClick,
   onToggleCompleted,
   onToggleRepeat,
+  onToggleOfflineSave,
 }: SurahCardProps) {
   const subscribe = useCallback(
     (listener: () => void) =>
@@ -329,6 +341,54 @@ function SurahCard({
               </>
             ) : (
               <Repeat className="w-4 h-4" />
+            )}
+          </button>
+        )}
+
+        {onToggleOfflineSave && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleOfflineSave();
+            }}
+            title={
+              downloadPct !== null
+                ? t.offline.cancelDownload
+                : isSavedOffline
+                ? t.offline.savedOffline
+                : t.offline.saveOffline
+            }
+            aria-label={
+              downloadPct !== null
+                ? `${t.offline.downloadingPct(downloadPct)} — ${t.offline.cancelDownload}`
+                : isSavedOffline
+                ? t.offline.savedOffline
+                : t.offline.saveOffline
+            }
+            aria-pressed={isSavedOffline}
+            className={`h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              downloadPct !== null
+                ? 'px-2 gap-1 bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/45'
+                : isSavedOffline
+                ? 'w-8 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                : 'w-8 bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-emerald-400'
+            }`}
+          >
+            {downloadPct !== null ? (
+              <>
+                <LoaderCircle className="w-3.5 h-3.5 animate-spin shrink-0" />
+                <bdi
+                  dir="ltr"
+                  className="text-[10px] font-mono-tech font-extrabold tabular-nums"
+                >
+                  {downloadPct}%
+                </bdi>
+              </>
+            ) : isSavedOffline ? (
+              <HardDrive className="w-3.5 h-3.5" />
+            ) : (
+              <ArrowDownToLine className="w-4 h-4" />
             )}
           </button>
         )}
@@ -580,8 +640,12 @@ export function RecordedQuranSection({
   khatmahCount = 0,
   repeatTarget = null,
   repeatPlayNumber = 1,
+  savedOfflineIds,
+  downloadingMap,
   onToggleSurahCompleted,
   onToggleRepeatSurah,
+  onToggleOfflineSave,
+  onOpenOfflineLibrary,
   onOpenCompetition,
 }: RecordedQuranSectionProps) {
   const [selectionOrder, setSelectionOrder] =
@@ -596,7 +660,7 @@ export function RecordedQuranSection({
   const [selectedSurahNumber, setSelectedSurahNumber] = useState(1);
   const [surahSearch, setSurahSearch] = useState('');
   const [khatmahFilter, setKhatmahFilter] = useState<
-    'all' | 'in_progress' | 'remaining' | 'done'
+    'all' | 'in_progress' | 'remaining' | 'done' | 'saved'
   >('all');
   const [isLoadingVoices, setIsLoadingVoices] = useState(true);
   const [catalogLoadFailed, setCatalogLoadFailed] = useState(false);
@@ -703,6 +767,15 @@ export function RecordedQuranSection({
     [availableSurahs, completedSurahsSet, surahProgress]
   );
 
+  const savedForVoiceCount = useMemo(() => {
+    if (!selectedVoice || !savedOfflineIds || savedOfflineIds.size === 0) {
+      return 0;
+    }
+    return availableSurahs.filter((s) =>
+      savedOfflineIds.has(createRecordedQuranStation(s, selectedVoice).id)
+    ).length;
+  }, [availableSurahs, savedOfflineIds, selectedVoice]);
+
   const filteredSurahs = useMemo(() => {
     const byKhatmah =
       khatmahFilter === 'done'
@@ -715,6 +788,13 @@ export function RecordedQuranSection({
           )
         : khatmahFilter === 'remaining'
         ? availableSurahs.filter((s) => !completedSurahsSet.has(s.number))
+        : khatmahFilter === 'saved'
+        ? availableSurahs.filter((s) =>
+            Boolean(
+              selectedVoice &&
+                savedOfflineIds?.has(createRecordedQuranStation(s, selectedVoice).id)
+            )
+          )
         : availableSurahs;
 
     const trimmed = surahSearch.trim();
@@ -729,7 +809,15 @@ export function RecordedQuranSection({
         trimmed
       );
     });
-  }, [availableSurahs, completedSurahsSet, khatmahFilter, surahProgress, surahSearch]);
+  }, [
+    availableSurahs,
+    completedSurahsSet,
+    khatmahFilter,
+    savedOfflineIds,
+    selectedVoice,
+    surahProgress,
+    surahSearch,
+  ]);
 
   const playlist = useMemo(
     () =>
@@ -1152,6 +1240,21 @@ export function RecordedQuranSection({
                 {t.competition.khatmahCompletedBadge(khatmahCount)}
               </span>
             )}
+            {onOpenOfflineLibrary && (
+              <button
+                type="button"
+                onClick={onOpenOfflineLibrary}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-extrabold text-emerald-400 cursor-pointer"
+              >
+                <HardDrive className="w-3.5 h-3.5" />
+                <span>{t.offline.buttonLabel}</span>
+                {savedOfflineIds && savedOfflineIds.size > 0 && (
+                  <span dir="ltr" className="font-mono-tech">
+                    ({savedOfflineIds.size})
+                  </span>
+                )}
+              </button>
+            )}
             {onOpenCompetition && (
               <button
                 type="button"
@@ -1184,6 +1287,16 @@ export function RecordedQuranSection({
               ],
               ['remaining', t.competition.khatmahFilters.remaining],
               ['done', t.competition.khatmahFilters.done],
+              ...(savedOfflineIds && savedOfflineIds.size > 0
+                ? ([
+                    [
+                      'saved',
+                      savedForVoiceCount > 0
+                        ? `${t.offline.filterSaved} (${savedForVoiceCount})`
+                        : t.offline.filterSaved,
+                    ],
+                  ] as const)
+                : []),
             ] as const
           ).map(([filterId, label]) => (
             <button
@@ -1288,6 +1401,14 @@ export function RecordedQuranSection({
                     ? formatRepeatBadge(repeatTarget, repeatPlayNumber)
                     : null
                 }
+                isSavedOffline={Boolean(
+                  candidateStation && savedOfflineIds?.has(candidateStation.id)
+                )}
+                downloadPct={
+                  candidateStation && downloadingMap?.[candidateStation.id]
+                    ? downloadingMap[candidateStation.id].pct
+                    : null
+                }
                 storedProgress={surahProgress[String(surah.number)]}
                 progressStore={progressStore}
                 hasToggleCompletion={Boolean(onToggleSurahCompleted)}
@@ -1306,6 +1427,11 @@ export function RecordedQuranSection({
                 onToggleRepeat={
                   onToggleRepeatSurah
                     ? () => handleSurahRepeatClick(surah.number)
+                    : undefined
+                }
+                onToggleOfflineSave={
+                  onToggleOfflineSave && candidateStation
+                    ? () => onToggleOfflineSave(candidateStation)
                     : undefined
                 }
               />

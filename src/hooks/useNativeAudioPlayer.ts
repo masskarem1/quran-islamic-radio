@@ -13,6 +13,8 @@ interface UseNativeAudioPlayerOptions {
   volume: number;
   muted: boolean;
   shouldRepeatOnEnd?: () => boolean;
+  hasOfflineCopy?: (stationId: string) => boolean;
+  resolveOfflineUrl?: (stationId: string) => Promise<string | null>;
   onStatusChange: (status: PlaybackStatus) => void;
   onStreamFailed?: (failedStation: Station) => void;
   onTrackEnded?: (endedStation: Station, willRepeat: boolean) => void;
@@ -38,6 +40,8 @@ export function useNativeAudioPlayer({
   volume,
   muted,
   shouldRepeatOnEnd,
+  hasOfflineCopy,
+  resolveOfflineUrl,
   onStatusChange,
   onStreamFailed,
   onTrackEnded,
@@ -49,6 +53,7 @@ export function useNativeAudioPlayer({
   const retryTimerRef = useRef<number | null>(null);
   const loadSeqRef = useRef(0);
   const currentStationIdRef = useRef<string | null>(null);
+  const activeObjectUrlRef = useRef<string | null>(null);
   // null = unknown (rely on audio.duration), true = live HLS, false = VOD HLS
   const hlsLiveRef = useRef<boolean | null>(null);
   const progressStoreRef = useRef(createPlaybackProgressStore());
@@ -63,9 +68,13 @@ export function useNativeAudioPlayer({
   const volumeRef = useRef(volume);
   const mutedRef = useRef(muted);
   const shouldRepeatOnEndRef = useRef(shouldRepeatOnEnd);
+  const hasOfflineCopyRef = useRef(hasOfflineCopy);
+  const resolveOfflineUrlRef = useRef(resolveOfflineUrl);
   volumeRef.current = volume;
   mutedRef.current = muted;
   shouldRepeatOnEndRef.current = shouldRepeatOnEnd;
+  hasOfflineCopyRef.current = hasOfflineCopy;
+  resolveOfflineUrlRef.current = resolveOfflineUrl;
 
   const isNativeStation =
     station.streamType === 'audio' || station.streamType === 'hls';
@@ -124,6 +133,15 @@ export function useNativeAudioPlayer({
     hlsLiveRef.current = null;
     currentStationIdRef.current = null;
     progressStoreRef.current.reset();
+
+    if (activeObjectUrlRef.current) {
+      try {
+        URL.revokeObjectURL(activeObjectUrlRef.current);
+      } catch {
+        // Ignore cleanup errors
+      }
+      activeObjectUrlRef.current = null;
+    }
 
     const oldAudio = audioRef.current;
     if (oldAudio) {
@@ -453,6 +471,60 @@ export function useNativeAudioPlayer({
       onStatusChangeRef.current('loading');
       const primaryUrl = targetStation.streamUrl;
       const retryUrl = getFallbackMirrorUrl(primaryUrl) ?? primaryUrl;
+
+      if (
+        targetStation.streamType === 'audio' &&
+        hasOfflineCopyRef.current?.(targetStation.id) &&
+        resolveOfflineUrlRef.current
+      ) {
+        void resolveOfflineUrlRef
+          .current(targetStation.id)
+          .then((blobUrl) => {
+            if (loadSeqRef.current !== seq) {
+              if (blobUrl) {
+                try {
+                  URL.revokeObjectURL(blobUrl);
+                } catch {
+                  // Ignore revoke error
+                }
+              }
+              return;
+            }
+            if (blobUrl) {
+              activeObjectUrlRef.current = blobUrl;
+              startStreamAttempt(
+                targetStation,
+                blobUrl,
+                seq,
+                primaryUrl,
+                INITIAL_STALL_TIMEOUT_MS,
+                options
+              );
+              return;
+            }
+            startStreamAttempt(
+              targetStation,
+              primaryUrl,
+              seq,
+              retryUrl,
+              INITIAL_STALL_TIMEOUT_MS,
+              options
+            );
+          })
+          .catch(() => {
+            if (loadSeqRef.current !== seq) return;
+            startStreamAttempt(
+              targetStation,
+              primaryUrl,
+              seq,
+              retryUrl,
+              INITIAL_STALL_TIMEOUT_MS,
+              options
+            );
+          });
+        return;
+      }
+
       startStreamAttempt(
         targetStation,
         primaryUrl,

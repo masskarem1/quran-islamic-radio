@@ -486,6 +486,32 @@ export interface TranslationDictionary {
     noBrokenEmpty: string;
     noHiddenEmpty: string;
   };
+  offline: {
+    buttonLabel: string;
+    modalTitle: string;
+    modalSubtitle: string;
+    offlineBanner: string;
+    onlineStatus: string;
+    offlineStatus: string;
+    saveOffline: string;
+    savedOffline: string;
+    downloadingPct: (pct: number) => string;
+    cancelDownload: string;
+    removeOffline: string;
+    clearAll: string;
+    confirmClearAll: string;
+    storageUsed: (size: string) => string;
+    savedCount: (count: number) => string;
+    filterSaved: string;
+    emptyTitle: string;
+    emptySubtitle: string;
+    searchPlaceholder: string;
+    savedToast: (name: string) => string;
+    removedToast: (name: string) => string;
+    failedToast: string;
+    quotaToast: string;
+    clearedToast: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
@@ -1054,6 +1080,34 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       noBrokenEmpty: 'لا توجد بلاغات أعطال مفتوحة حاليًا بحمد الله.',
       noHiddenEmpty: 'لا توجد إذاعات مخفية حاليًا.',
     },
+    offline: {
+      buttonLabel: 'المحفوظات',
+      modalTitle: 'مكتبة الاستماع بدون إنترنت',
+      modalSubtitle:
+        'تُحفظ السور والمقاطع على جهازك لتعمل فورًا في أي وقت حتى في وضع الطيران دون استهلاك باقة.',
+      offlineBanner: 'أنت غير متصل بالإنترنت الآن — يمكنك تشغيل جميع المحفوظات بالأسفل.',
+      onlineStatus: 'متصل بالإنترنت',
+      offlineStatus: 'بدون إنترنت',
+      saveOffline: 'حفظ بدون إنترنت',
+      savedOffline: 'محفوظ بدون إنترنت',
+      downloadingPct: (pct) => `جاري الحفظ ${pct}%`,
+      cancelDownload: 'إلغاء التنزيل',
+      removeOffline: 'حذف من المحفوظات',
+      clearAll: 'مسح الكل',
+      confirmClearAll: 'تأكيد مسح كل المحفوظات؟',
+      storageUsed: (size) => `المساحة المستخدمة: ${size}`,
+      savedCount: (count) => `${count} مقطع محفوظ`,
+      filterSaved: 'المحفوظة',
+      emptyTitle: 'لا توجد تلاوات محفوظة بعد',
+      emptySubtitle:
+        'اضغط أيقونة التنزيل بجانب أي سورة أو تسجيل صوتي لحفظه على جهازك والاستماع إليه بدون إنترنت مثل يوتيوب.',
+      searchPlaceholder: 'ابحث في المحفوظات...',
+      savedToast: (name) => `تم حفظ «${name}» للاستماع بدون إنترنت.`,
+      removedToast: (name) => `تم حذف «${name}» من محفوظات الجهاز.`,
+      failedToast: 'تعذر حفظ هذا المقطع — تحقق من الإنترنت وحاول مجددًا.',
+      quotaToast: 'مساحة التخزين على المتصفح ممتلئة — احذف بعض المقاطع المحفوظة أولًا.',
+      clearedToast: 'تم مسح جميع المحفوظات من الجهاز.',
+    },
   },
   en: {
     appName: 'Quran & Islamic Radio',
@@ -1619,6 +1673,34 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       noPinnedEmpty: 'No pinned stations yet. Pin stations from "Manage Stations" or load the current Top 10.',
       noBrokenEmpty: 'No active broken-stream reports right now.',
       noHiddenEmpty: 'No hidden stations right now.',
+    },
+    offline: {
+      buttonLabel: 'Offline',
+      modalTitle: 'Offline Library',
+      modalSubtitle:
+        'Saved Surahs and recordings stay on your device for instant playback anytime — even in Airplane Mode.',
+      offlineBanner: 'You are currently offline — saved items below still play normally.',
+      onlineStatus: 'Online',
+      offlineStatus: 'Offline Mode',
+      saveOffline: 'Save offline',
+      savedOffline: 'Saved offline',
+      downloadingPct: (pct) => `Saving ${pct}%`,
+      cancelDownload: 'Cancel download',
+      removeOffline: 'Remove from offline',
+      clearAll: 'Clear All',
+      confirmClearAll: 'Confirm Clear All?',
+      storageUsed: (size) => `Storage used: ${size}`,
+      savedCount: (count) => `${count} saved`,
+      filterSaved: 'Saved',
+      emptyTitle: 'No offline downloads yet',
+      emptySubtitle:
+        'Tap the download icon on any Surah or recorded track to save it on your device for offline listening.',
+      searchPlaceholder: 'Search saved downloads...',
+      savedToast: (name) => `Saved "${name}" for offline playback.`,
+      removedToast: (name) => `Removed "${name}" from offline storage.`,
+      failedToast: 'Could not download audio — please check your connection and try again.',
+      quotaToast: 'Device browser storage is full — remove some saved items first.',
+      clearedToast: 'Cleared all offline downloads.',
     },
   },
 };

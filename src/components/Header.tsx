@@ -4,6 +4,7 @@ import {
   Bell,
   BookOpen,
   Download,
+  HardDrive,
   Keyboard,
   Languages,
   Moon,
@@ -41,6 +42,8 @@ interface HeaderProps {
   onOpenStats: () => void;
   onOpenCompetition?: () => void;
   weeklyPoints?: number;
+  offlineCount?: number;
+  onOpenOffline?: () => void;
   onOpenVisitors: () => void;
   foreverVisitorsCount: number | null;
   canInstallPwa: boolean;
@@ -66,6 +69,8 @@ export function Header({
   onOpenStats,
   onOpenCompetition,
   weeklyPoints = 0,
+  offlineCount = 0,
+  onOpenOffline,
   onOpenVisitors,
   foreverVisitorsCount,
   canInstallPwa,
@@ -194,6 +199,22 @@ export function Header({
           >
             <BarChart3 className="w-4 h-4" />
           </button>
+
+          {onOpenOffline && offlineCount > 0 && (
+            <button
+              type="button"
+              onClick={onOpenOffline}
+              title={t.offline.modalTitle}
+              aria-label={t.offline.modalTitle}
+              className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-bold text-emerald-400 transition-colors cursor-pointer"
+            >
+              <HardDrive className="w-4 h-4" />
+              <span className="inline lg:hidden 2xl:inline">{t.offline.buttonLabel}</span>
+              <span className="font-mono-tech text-[11px] px-1.5 py-0.2 rounded-full bg-emerald-500 text-slate-950">
+                {offlineCount}
+              </span>
+            </button>
+          )}
 
           {onOpenCompetition && (
             <button

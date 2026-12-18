@@ -4,6 +4,7 @@ import {
   Bell,
   BookMarked,
   BookOpen,
+  HardDrive,
   Headphones,
   Radio,
   SlidersHorizontal,
@@ -23,6 +24,8 @@ interface WelcomeHubProps {
   onOpenReminders: () => void;
   onOpenAi: () => void;
   onOpenCompetition?: () => void;
+  offlineCount?: number;
+  onOpenOffline?: () => void;
   weeklyPoints?: number;
   completedSurahsCount?: number;
   communityTodayMinutes?: number;
@@ -38,6 +41,8 @@ export function WelcomeHub({
   onOpenReminders,
   onOpenAi,
   onOpenCompetition,
+  offlineCount = 0,
+  onOpenOffline,
   weeklyPoints = 0,
   completedSurahsCount = 0,
   communityTodayMinutes = 0,
@@ -244,6 +249,20 @@ export function WelcomeHub({
           <Sparkles className="w-4 h-4" />
           <span>{t.smart.aiAssistant}</span>
         </button>
+
+        {onOpenOffline && offlineCount > 0 && (
+          <button
+            type="button"
+            onClick={onOpenOffline}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-emerald-500/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-xs sm:text-sm font-bold text-emerald-400 transition-colors cursor-pointer"
+          >
+            <HardDrive className="w-4 h-4" />
+            <span>{t.offline.buttonLabel}</span>
+            <span dir="ltr" className="font-mono-tech text-[11px]">
+              ({offlineCount})
+            </span>
+          </button>
+        )}
       </div>
     </section>
   );
