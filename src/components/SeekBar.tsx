@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import { RotateCcw, RotateCw } from 'lucide-react';
+import { Repeat, Repeat1, RotateCcw, RotateCw } from 'lucide-react';
 import type { TranslationDictionary } from '../i18n/translations';
 import {
   formatPlaybackTime,
@@ -23,13 +23,22 @@ interface SeekBarProps {
   store: PlaybackProgressStore;
   onSeekTo: (seconds: number) => void;
   onSeekBy: (deltaSeconds: number) => void;
+  repeat?: boolean;
+  onToggleRepeat?: () => void;
 }
 
 /**
  * Seek (scrub) bar shown only for recorded / on-demand audio.
  * Live streams have no finite duration, so this renders nothing for them.
  */
-export function SeekBar({ t, store, onSeekTo, onSeekBy }: SeekBarProps) {
+export function SeekBar({
+  t,
+  store,
+  onSeekTo,
+  onSeekBy,
+  repeat = false,
+  onToggleRepeat,
+}: SeekBarProps) {
   const { isSeekable, currentTime, duration } = usePlaybackProgress(store);
   const [dragValue, setDragValue] = useState<number | null>(null);
 
@@ -90,6 +99,30 @@ export function SeekBar({ t, store, onSeekTo, onSeekBy }: SeekBarProps) {
             <span>{SKIP_SECONDS}</span>
             <RotateCw className="w-3.5 h-3.5" />
           </button>
+
+          {onToggleRepeat && (
+            <button
+              type="button"
+              onClick={onToggleRepeat}
+              aria-pressed={repeat}
+              aria-label={repeat ? t.seek.repeatOn : t.seek.repeatOff}
+              title={repeat ? t.seek.repeatOn : t.seek.repeatOff}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
+                repeat
+                  ? 'bg-[var(--accent-gold-soft)] border-[var(--accent-gold)]/50 text-[var(--accent-gold)]'
+                  : 'bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)]'
+              }`}
+            >
+              {repeat ? (
+                <Repeat1 className="w-3.5 h-3.5" />
+              ) : (
+                <Repeat className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden sm:inline">
+                {repeat ? t.seek.repeatOn : t.seek.repeatOff}
+              </span>
+            </button>
+          )}
         </div>
 
         <span className="min-w-[52px] text-end text-[11px] font-mono-tech tabular-nums text-[var(--text-muted)]">

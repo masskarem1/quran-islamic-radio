@@ -14,6 +14,8 @@ import {
   Play,
   Plus,
   Radio,
+  Repeat,
+  Repeat1,
   Share2,
   SkipBack,
   SkipForward,
@@ -36,7 +38,10 @@ import {
 import { EqualizerBars } from './EqualizerBars';
 import { SeekBar, useIsSeekable } from './SeekBar';
 import { StationLogo } from './StationLogo';
-import type { PlaybackProgressStore } from '../utils/playbackProgress';
+import {
+  isNonLiveCard,
+  type PlaybackProgressStore,
+} from '../utils/playbackProgress';
 
 interface NowPlayingDeckProps {
   t: TranslationDictionary;
@@ -78,6 +83,8 @@ interface NowPlayingDeckProps {
   progressStore: PlaybackProgressStore;
   onSeekTo: (seconds: number) => void;
   onSeekBy: (deltaSeconds: number) => void;
+  repeatTrack?: boolean;
+  onToggleRepeat?: () => void;
 }
 
 export function NowPlayingDeck({
@@ -120,6 +127,8 @@ export function NowPlayingDeck({
   progressStore,
   onSeekTo,
   onSeekBy,
+  repeatTrack = false,
+  onToggleRepeat,
 }: NowPlayingDeckProps) {
   const [monitorExpanded, setMonitorExpanded] = useState(false);
   const [sleepMenuOpen, setSleepMenuOpen] = useState(false);
@@ -154,6 +163,7 @@ export function NowPlayingDeck({
 
   const isPortalOnly = station.streamType === 'maspero-portal';
   const isRecordedQuranSurah = station.id.startsWith('recorded-quran-');
+  const isRepeatable = !isPortalOnly && (isNonLiveCard(station) || isRecordedMedia);
   const isPlaying = !isPortalOnly && (status === 'playing' || status === 'ad');
   const isLoading = !isPortalOnly && status === 'loading';
   const isDecorativeWaveformOnly =
@@ -431,6 +441,27 @@ export function NowPlayingDeck({
               >
                 <NextIcon className="w-5 h-5" />
               </button>
+
+              {isRepeatable && onToggleRepeat && (
+                <button
+                  type="button"
+                  onClick={onToggleRepeat}
+                  aria-pressed={repeatTrack}
+                  aria-label={repeatTrack ? t.seek.repeatOn : t.seek.repeatOff}
+                  title={repeatTrack ? t.seek.repeatOn : t.seek.repeatOff}
+                  className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
+                    repeatTrack
+                      ? 'bg-[var(--accent-gold-soft)] border-[var(--accent-gold)]/50 text-[var(--accent-gold)]'
+                      : 'bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)]'
+                  }`}
+                >
+                  {repeatTrack ? (
+                    <Repeat1 className="w-5 h-5" />
+                  ) : (
+                    <Repeat className="w-5 h-5" />
+                  )}
+                </button>
+              )}
             </div>
 
             {/* Volume + Sleep Timer + PiP + Driving Mode */}
@@ -696,6 +727,7 @@ export function NowPlayingDeck({
                   trackUrl={station.streamUrl}
                   title={primaryName}
                   shouldPlay={status !== 'paused'}
+                  repeat={repeatTrack}
                   volume={volume}
                   muted={muted}
                   progressStore={progressStore}

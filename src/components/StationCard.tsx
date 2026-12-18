@@ -1,7 +1,17 @@
 import { memo } from 'react';
-import { ExternalLink, Loader2, Pause, Play, Star, Trash2 } from 'lucide-react';
+import {
+  ExternalLink,
+  Loader2,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  Star,
+  Trash2,
+} from 'lucide-react';
 import type { Language, PlaybackStatus, Station } from '../types/radio';
 import type { TranslationDictionary } from '../i18n/translations';
+import { isNonLiveCard } from '../utils/playbackProgress';
 import { EqualizerBars } from './EqualizerBars';
 import { StationLogo } from './StationLogo';
 
@@ -13,8 +23,11 @@ interface StationCardProps {
   status: PlaybackStatus;
   isFavorite: boolean;
   isReportedBroken?: boolean;
+  isRepeatActive?: boolean;
+  isActiveSeekable?: boolean;
   onSelect: (station: Station) => void;
   onToggleFavorite: (stationId: string) => void;
+  onToggleRepeat?: (station: Station) => void;
   onDeleteCustom?: (stationId: string) => void;
 }
 
@@ -26,11 +39,18 @@ export const StationCard = memo(function StationCard({
   status,
   isFavorite,
   isReportedBroken = false,
+  isRepeatActive = false,
+  isActiveSeekable = false,
   onSelect,
   onToggleFavorite,
+  onToggleRepeat,
   onDeleteCustom,
 }: StationCardProps) {
   const isPortalOnly = station.streamType === 'maspero-portal';
+  const showRepeatOption =
+    Boolean(onToggleRepeat) &&
+    (isNonLiveCard(station) || (isSelected && isActiveSeekable));
+  const isCardRepeating = Boolean(isSelected && isRepeatActive);
   const isActivePlaying =
     !isPortalOnly && isSelected && (status === 'playing' || status === 'ad');
   const isActiveLoading = !isPortalOnly && isSelected && status === 'loading';
@@ -139,6 +159,30 @@ export const StationCard = memo(function StationCard({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {showRepeatOption && onToggleRepeat && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleRepeat(station);
+              }}
+              aria-pressed={isCardRepeating}
+              aria-label={isCardRepeating ? t.seek.repeatOn : t.seek.repeatOff}
+              title={isCardRepeating ? t.seek.repeatOn : t.seek.repeatOff}
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                isCardRepeating
+                  ? 'text-[var(--accent-gold)] bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/40'
+                  : 'text-[var(--text-muted)] hover:text-[var(--accent-gold)] hover:bg-[var(--bg-surface-elevated)]'
+              }`}
+            >
+              {isCardRepeating ? (
+                <Repeat1 className="w-4 h-4" />
+              ) : (
+                <Repeat className="w-4 h-4" />
+              )}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={(e) => {

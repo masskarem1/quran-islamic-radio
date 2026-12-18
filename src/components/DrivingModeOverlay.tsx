@@ -38,6 +38,8 @@ interface DrivingModeOverlayProps {
   progressStore: PlaybackProgressStore;
   onSeekTo: (seconds: number) => void;
   onSeekBy: (deltaSeconds: number) => void;
+  repeatTrack?: boolean;
+  onToggleRepeat?: () => void;
 }
 
 interface WakeLockSentinelLike {
@@ -79,6 +81,8 @@ export function DrivingModeOverlay({
   progressStore,
   onSeekTo,
   onSeekBy,
+  repeatTrack = false,
+  onToggleRepeat,
 }: DrivingModeOverlayProps) {
   const [clock, setClock] = useState(() => formatClockTime(language));
   const [wakeLockActive, setWakeLockActive] = useState(false);
@@ -221,6 +225,8 @@ export function DrivingModeOverlay({
             store={progressStore}
             onSeekTo={onSeekTo}
             onSeekBy={onSeekBy}
+            repeat={repeatTrack}
+            onToggleRepeat={onToggleRepeat}
           />
         </div>
       </div>

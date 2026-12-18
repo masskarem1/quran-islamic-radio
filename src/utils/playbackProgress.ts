@@ -1,3 +1,5 @@
+import type { Station } from '../types/radio';
+
 export interface PlaybackProgress {
   /** True only for finite (non-live) media where seeking makes sense. */
   isSeekable: boolean;
@@ -75,4 +77,15 @@ export function formatPlaybackTime(totalSeconds: number): string {
     return `${hours}:${String(minutes).padStart(2, '0')}:${ss}`;
   }
   return `${minutes}:${ss}`;
+}
+
+/**
+ * Returns true for cards representing non-live / on-demand recordings
+ * (SoundCloud tracks, Recorded Quran Surahs) rather than live broadcast stations.
+ */
+export function isNonLiveCard(station: Station): boolean {
+  return (
+    station.streamType === 'soundcloud' ||
+    station.id.startsWith('recorded-quran-')
+  );
 }

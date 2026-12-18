@@ -12,6 +12,7 @@ interface UseNativeAudioPlayerOptions {
   station: Station;
   volume: number;
   muted: boolean;
+  repeat?: boolean;
   onStatusChange: (status: PlaybackStatus) => void;
   onStreamFailed?: (failedStation: Station) => void;
   onTrackEnded?: (endedStation: Station) => void;
@@ -36,6 +37,7 @@ export function useNativeAudioPlayer({
   station,
   volume,
   muted,
+  repeat = false,
   onStatusChange,
   onStreamFailed,
   onTrackEnded,
@@ -60,8 +62,10 @@ export function useNativeAudioPlayer({
 
   const volumeRef = useRef(volume);
   const mutedRef = useRef(muted);
+  const repeatRef = useRef(repeat);
   volumeRef.current = volume;
   mutedRef.current = muted;
+  repeatRef.current = repeat;
 
   const isNativeStation =
     station.streamType === 'audio' || station.streamType === 'hls';
@@ -315,9 +319,34 @@ export function useNativeAudioPlayer({
         if (loadSeqRef.current !== seq || audioRef.current !== audio) return;
         clearAllTimers();
         publishProgress(audio);
+        onTrackEndedRef.current?.(targetStation);
+        if (repeatRef.current && isAudioSeekable(audio)) {
+          try {
+            audio.currentTime = 0;
+          } catch {
+            // Ignore seek failure before replay
+          }
+          publishProgress(audio);
+          const playPromise = audio.play();
+          if (playPromise) {
+            playPromise
+              .then(() => {
+                if (loadSeqRef.current === seq && audioRef.current === audio) {
+                  onStatusChangeRef.current('playing');
+                }
+              })
+              .catch(() => {
+                if (loadSeqRef.current === seq && audioRef.current === audio) {
+                  onStatusChangeRef.current('paused');
+                }
+              });
+          } else {
+            onStatusChangeRef.current('playing');
+          }
+          return;
+        }
         // Recorded media finished: keep element for replay/seek unless parent advances playlist
         onStatusChangeRef.current('paused');
-        onTrackEndedRef.current?.(targetStation);
       };
 
       const handleError = () => {

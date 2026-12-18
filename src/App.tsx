@@ -88,6 +88,7 @@ import { StationCard } from './components/StationCard';
 import { MiniPlayerBar } from './components/MiniPlayerBar';
 import { PipPlayerContent } from './components/PipPlayerContent';
 import { RecordedQuranSection } from './components/RecordedQuranSection';
+import { useIsSeekable } from './components/SeekBar';
 
 const AddStationModal = lazy(() =>
   import('./components/AddStationModal').then((m) => ({
@@ -201,6 +202,10 @@ export function App() {
   const [autoFailover, setAutoFailover] = useLocalStorage<boolean>(
     'quran_radio_auto_failover',
     true
+  );
+  const [repeatTrack, setRepeatTrack] = useLocalStorage<boolean>(
+    'quran_radio_repeat_track',
+    false
   );
   const [dataSaverMode, setDataSaverMode] = useLocalStorage<boolean>(
     'quran_radio_data_saver',
@@ -324,10 +329,12 @@ export function App() {
     station: activeStation,
     volume: effectiveVolume,
     muted,
+    repeat: repeatTrack,
     onStatusChange: setStatus,
     onStreamFailed: (failed) => handleStreamFailoverRef.current(failed),
     onTrackEnded: (ended) => handleTrackEndedRef.current(ended),
   });
+  const isActiveSeekable = useIsSeekable(nativePlayer.progressStore);
 
   const masperoPopup = useMasperoPopup();
   const pip = useDocumentPip({
@@ -704,6 +711,39 @@ export function App() {
     ]
   );
 
+  const handleToggleRepeat = useCallback(() => {
+    setRepeatTrack((prev) => !prev);
+  }, [setRepeatTrack]);
+
+  const handleToggleRepeatForStation = useCallback(
+    (station: Station) => {
+      if (station.id === activeStation.id && !selectedRecordedQuran) {
+        setRepeatTrack((prev) => !prev);
+        return;
+      }
+      setRepeatTrack(true);
+      handleSelectStation(station);
+    },
+    [
+      activeStation.id,
+      handleSelectStation,
+      selectedRecordedQuran,
+      setRepeatTrack,
+    ]
+  );
+
+  const handleToggleRepeatForSurah = useCallback(
+    (recording: Station, playlist: Station[]) => {
+      if (selectedRecordedQuran?.id === recording.id) {
+        setRepeatTrack((prev) => !prev);
+        return;
+      }
+      setRepeatTrack(true);
+      handleSelectRecordedQuran(recording, playlist);
+    },
+    [handleSelectRecordedQuran, selectedRecordedQuran?.id, setRepeatTrack]
+  );
+
   const handleStopAdminPreview = useCallback(() => {
     nativePlayer.stop();
     dmBridgeRef.current?.pause();
@@ -965,6 +1005,9 @@ export function App() {
   handleTrackEndedRef.current = (endedStation: Station) => {
     if (endedStation.id.startsWith('recorded-quran-')) {
       competition.handleSurahTrackEnded(endedStation);
+    }
+    if (repeatTrack) {
+      return;
     }
     if (
       !endedStation.id.startsWith('recorded-quran-') ||
@@ -1629,6 +1672,8 @@ export function App() {
                   progressStore={nativePlayer.progressStore}
                   onSeekTo={handleSeekTo}
                   onSeekBy={handleSeekBy}
+                  repeatTrack={repeatTrack}
+                  onToggleRepeat={handleToggleRepeat}
                 />
               </div>
             )}
@@ -1643,7 +1688,9 @@ export function App() {
               surahProgress={competition.surahProgress}
               progressStore={nativePlayer.progressStore}
               khatmahCount={competition.khatmahCount}
+              repeatTrack={repeatTrack}
               onToggleSurahCompleted={competition.toggleSurahCompleted}
+              onToggleRepeatSurah={handleToggleRepeatForSurah}
               onOpenCompetition={() => setIsCompetitionOpen(true)}
             />
           </>
@@ -1723,6 +1770,8 @@ export function App() {
                 progressStore={nativePlayer.progressStore}
                 onSeekTo={handleSeekTo}
                 onSeekBy={handleSeekBy}
+                repeatTrack={repeatTrack}
+                onToggleRepeat={handleToggleRepeat}
               />
             </div>
 
@@ -1860,8 +1909,11 @@ export function App() {
                         status={status}
                         isFavorite={favorites.includes(station.id)}
                         isReportedBroken={stationPulse.reportedBrokenIds.has(station.id)}
+                        isRepeatActive={repeatTrack}
+                        isActiveSeekable={isActiveSeekable}
                         onSelect={handleSelectStation}
                         onToggleFavorite={handleToggleFavorite}
+                        onToggleRepeat={handleToggleRepeatForStation}
                         onDeleteCustom={
                           station.isCustom ? handleDeleteCustomStation : undefined
                         }
@@ -2091,6 +2143,8 @@ export function App() {
             progressStore={nativePlayer.progressStore}
             onSeekTo={handleSeekTo}
             onSeekBy={handleSeekBy}
+            repeatTrack={repeatTrack}
+            onToggleRepeat={handleToggleRepeat}
           />
         )}
 

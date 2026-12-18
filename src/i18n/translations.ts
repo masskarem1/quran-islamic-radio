@@ -208,6 +208,8 @@ export interface TranslationDictionary {
     back: (seconds: number) => string;
     forward: (seconds: number) => string;
     recordedStatus: string;
+    repeatOn: string;
+    repeatOff: string;
   };
   companion: {
     adhkarButton: string;
@@ -743,6 +745,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       back: (s) => `تأخير ${s} ثانية`,
       forward: (s) => `تقديم ${s} ثانية`,
       recordedStatus: 'تسجيل',
+      repeatOn: 'التكرار مفعّل',
+      repeatOff: 'تكرار المقطع',
     },
     companion: {
       adhkarButton: 'الأذكار',
@@ -1300,6 +1304,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       back: (s) => `Back ${s} seconds`,
       forward: (s) => `Forward ${s} seconds`,
       recordedStatus: 'Recording',
+      repeatOn: 'Repeat On',
+      repeatOff: 'Repeat',
     },
     companion: {
       adhkarButton: 'Adhkar',

@@ -15,6 +15,8 @@ import {
   LoaderCircle,
   Pause,
   Play,
+  Repeat,
+  Repeat1,
   Search,
   Sparkles,
   Trophy,
@@ -61,7 +63,9 @@ interface RecordedQuranSectionProps {
   surahProgress?: Record<string, SurahListeningProgress>;
   progressStore?: PlaybackProgressStore;
   khatmahCount?: number;
+  repeatTrack?: boolean;
   onToggleSurahCompleted?: (surahNumber: number) => void;
+  onToggleRepeatSurah?: (recording: Station, playlist: Station[]) => void;
   onOpenCompetition?: () => void;
 }
 
@@ -79,12 +83,14 @@ interface SurahCardProps {
   isCardLoading: boolean;
   isHighlighted: boolean;
   isSurahDone: boolean;
+  isRepeatActive?: boolean;
   storedProgress?: SurahListeningProgress;
   progressStore?: PlaybackProgressStore;
   hasToggleCompletion: boolean;
   onSelect: () => void;
   onPlayClick: () => void;
   onToggleCompleted?: () => void;
+  onToggleRepeat?: () => void;
 }
 
 function SurahCard({
@@ -97,12 +103,14 @@ function SurahCard({
   isCardLoading,
   isHighlighted,
   isSurahDone,
+  isRepeatActive = false,
   storedProgress,
   progressStore,
   hasToggleCompletion,
   onSelect,
   onPlayClick,
   onToggleCompleted,
+  onToggleRepeat,
 }: SurahCardProps) {
   const subscribe = useCallback(
     (listener: () => void) =>
@@ -279,6 +287,30 @@ function SurahCard({
             }`}
           >
             <CheckCircle2 className="w-4 h-4" />
+          </button>
+        )}
+
+        {onToggleRepeat && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleRepeat();
+            }}
+            aria-pressed={isRepeatActive}
+            title={isRepeatActive ? t.seek.repeatOn : t.seek.repeatOff}
+            aria-label={isRepeatActive ? t.seek.repeatOn : t.seek.repeatOff}
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              isRepeatActive
+                ? 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/45'
+                : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-[var(--accent-gold)]'
+            }`}
+          >
+            {isRepeatActive ? (
+              <Repeat1 className="w-4 h-4" />
+            ) : (
+              <Repeat className="w-4 h-4" />
+            )}
           </button>
         )}
 
@@ -527,7 +559,9 @@ export function RecordedQuranSection({
   surahProgress = {},
   progressStore,
   khatmahCount = 0,
+  repeatTrack = false,
   onToggleSurahCompleted,
+  onToggleRepeatSurah,
   onOpenCompetition,
 }: RecordedQuranSectionProps) {
   const [selectionOrder, setSelectionOrder] =
@@ -805,6 +839,49 @@ export function RecordedQuranSection({
     } else {
       stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
+  }
+
+  function handleSurahRepeatClick(surahNumber: number) {
+    if (!onToggleRepeatSurah) return;
+    setSelectedSurahNumber(surahNumber);
+
+    if (selectionOrder === 'reciter-first') {
+      if (!selectedVoice) return;
+      const surah = QURAN_SURAHS.find((s) => s.number === surahNumber);
+      if (!surah) return;
+      onToggleRepeatSurah(
+        createRecordedQuranStation(surah, selectedVoice),
+        playlist
+      );
+      return;
+    }
+
+    const nextReciters = getAvailableRecitersForSurah(voices, surahNumber);
+    const nextReciter =
+      nextReciters.find((r) => r.id === selectedReciterId) ?? nextReciters[0];
+    if (!nextReciter) return;
+
+    setSelectedReciterId(nextReciter.id);
+    const nextRecitations = getAvailableRecitationsForSelection(
+      voices,
+      nextReciter.id,
+      surahNumber
+    );
+    const nextRecitation =
+      nextRecitations.find((item) => item.id === selectedRecitationId) ??
+      nextRecitations[0];
+    if (!nextRecitation) return;
+
+    setSelectedRecitationId(nextRecitation.id);
+    const surah = QURAN_SURAHS.find((s) => s.number === surahNumber);
+    if (!surah) return;
+    const nextPlaylist = QURAN_SURAHS.filter((s) =>
+      nextRecitation.voice.surahNumbers.includes(s.number)
+    ).map((s) => createRecordedQuranStation(s, nextRecitation.voice));
+    onToggleRepeatSurah(
+      createRecordedQuranStation(surah, nextRecitation.voice),
+      nextPlaylist
+    );
   }
 
   return (
@@ -1186,6 +1263,7 @@ export function RecordedQuranSection({
                 isCardLoading={isCardLoading}
                 isHighlighted={isHighlighted}
                 isSurahDone={isSurahDone}
+                isRepeatActive={Boolean(repeatTrack && isCardPlayingStation)}
                 storedProgress={surahProgress[String(surah.number)]}
                 progressStore={progressStore}
                 hasToggleCompletion={Boolean(onToggleSurahCompleted)}
@@ -1199,6 +1277,11 @@ export function RecordedQuranSection({
                 onToggleCompleted={
                   onToggleSurahCompleted
                     ? () => onToggleSurahCompleted(surah.number)
+                    : undefined
+                }
+                onToggleRepeat={
+                  onToggleRepeatSurah
+                    ? () => handleSurahRepeatClick(surah.number)
                     : undefined
                 }
               />

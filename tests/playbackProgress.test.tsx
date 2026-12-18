@@ -4,12 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { TRANSLATIONS } from '../src/i18n/translations';
 import { SeekBar } from '../src/components/SeekBar';
 import { DrivingModeOverlay } from '../src/components/DrivingModeOverlay';
+import { StationCard } from '../src/components/StationCard';
 import { MASPERO_STATIONS } from '../src/data/masperoStations';
 import {
   clampSeekTime,
   createPlaybackProgressStore,
   formatPlaybackTime,
   INITIAL_PLAYBACK_PROGRESS,
+  isNonLiveCard,
 } from '../src/utils/playbackProgress';
 
 describe('clampSeekTime', () => {
@@ -131,5 +133,55 @@ describe('DrivingModeOverlay', () => {
     );
 
     expect(markup).toContain('aria-label="Seek bar"');
+  });
+});
+
+describe('Non-live Repeat option', () => {
+  it('identifies SoundCloud and Recorded Quran cards as non-live while excluding live stations', () => {
+    const salawat = MASPERO_STATIONS.find((s) => s.id === 'adhkar-salawat-100')!;
+    expect(isNonLiveCard(salawat)).toBe(true);
+    expect(
+      isNonLiveCard({
+        ...MASPERO_STATIONS[0],
+        id: 'recorded-quran-v1-1',
+      })
+    ).toBe(true);
+    expect(isNonLiveCard(MASPERO_STATIONS[0])).toBe(false);
+  });
+
+  it('renders the repeat button on non-live StationCards and omits it on live station cards', () => {
+    const salawat = MASPERO_STATIONS.find((s) => s.id === 'adhkar-salawat-100')!;
+    const liveMarkup = renderToStaticMarkup(
+      createElement(StationCard, {
+        t: TRANSLATIONS.en,
+        language: 'en',
+        station: MASPERO_STATIONS[0],
+        isSelected: false,
+        status: 'idle',
+        isFavorite: false,
+        onSelect: vi.fn(),
+        onToggleFavorite: vi.fn(),
+        onToggleRepeat: vi.fn(),
+      })
+    );
+    expect(liveMarkup).not.toContain('aria-label="Repeat"');
+    expect(liveMarkup).not.toContain('aria-label="Repeat On"');
+
+    const nonLiveMarkup = renderToStaticMarkup(
+      createElement(StationCard, {
+        t: TRANSLATIONS.en,
+        language: 'en',
+        station: salawat,
+        isSelected: true,
+        status: 'playing',
+        isFavorite: false,
+        isRepeatActive: true,
+        onSelect: vi.fn(),
+        onToggleFavorite: vi.fn(),
+        onToggleRepeat: vi.fn(),
+      })
+    );
+    expect(nonLiveMarkup).toContain('aria-label="Repeat On"');
+    expect(nonLiveMarkup).toContain('aria-pressed="true"');
   });
 });
