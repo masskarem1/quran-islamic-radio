@@ -9,6 +9,15 @@ import {
 } from '../src/utils/stationLocalization';
 
 describe('bilingual station localization', () => {
+  it('corrects the Minshawi name typo without changing the station title', () => {
+    expect(
+      localizeStationPair(
+        'المصحف المعلم بصوت الشيخ محمد سديق المنشاوي',
+        'Muallim Mushaf'
+      ).nameAr
+    ).toBe('المصحف المعلم بصوت الشيخ محمد صديق المنشاوي');
+  });
+
   it('converts English-only station names cleanly into Arabic', () => {
     const res = localizeStationPair('Holy Quran Radio', 'Holy Quran Radio');
     expect(res.nameAr).not.toMatch(/[A-Za-z]/);

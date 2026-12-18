@@ -664,6 +664,7 @@ function cleanDisplayPunctuation(value: string): string {
 export function toArabicStationName(raw: string): string {
   let out = precleanRawLatin(raw);
   if (!out) return '';
+  out = out.replace(/محمد\s+سديق\s+المنشاوي/g, 'محمد صديق المنشاوي');
 
   // Translate any Latin Surah name tokens first
   for (const surah of QURAN_SURAHS) {
@@ -695,7 +696,7 @@ export function toEnglishStationName(raw: string): string {
     return cleanDisplayPunctuation(cleaned) || raw.trim();
   }
 
-  let out = cleaned
+  let out = cleaned.replace(/محمد\s+سديق\s+المنشاوي/g, 'محمد صديق المنشاوي')
     .replace(/[\u064B-\u065F\u0670]/g, '')
     .replace(/([()])/g, ' $1 ');
 
@@ -822,10 +823,15 @@ export function localizeStationPair(
     if (inlineFromEn.enPart) baseEn = inlineFromEn.enPart;
   }
 
+  const correctedBaseAr = baseAr.replace(
+    /محمد\s+سديق\s+المنشاوي/g,
+    'محمد صديق المنشاوي'
+  );
+
   const finalAr =
-    /[A-Za-z]/.test(baseAr) || !ARABIC_CHAR_RE.test(baseAr)
-      ? toArabicStationName(baseAr || baseEn)
-      : baseAr;
+    /[A-Za-z]/.test(correctedBaseAr) || !ARABIC_CHAR_RE.test(correctedBaseAr)
+      ? toArabicStationName(correctedBaseAr || baseEn)
+      : correctedBaseAr;
 
   const finalEn =
     ARABIC_CHAR_RE.test(baseEn) || !baseEn
