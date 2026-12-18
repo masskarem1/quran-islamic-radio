@@ -12,10 +12,10 @@ interface UseNativeAudioPlayerOptions {
   station: Station;
   volume: number;
   muted: boolean;
-  repeat?: boolean;
+  shouldRepeatOnEnd?: () => boolean;
   onStatusChange: (status: PlaybackStatus) => void;
   onStreamFailed?: (failedStation: Station) => void;
-  onTrackEnded?: (endedStation: Station) => void;
+  onTrackEnded?: (endedStation: Station, willRepeat: boolean) => void;
 }
 
 const INITIAL_STALL_TIMEOUT_MS = 25000;
@@ -37,7 +37,7 @@ export function useNativeAudioPlayer({
   station,
   volume,
   muted,
-  repeat = false,
+  shouldRepeatOnEnd,
   onStatusChange,
   onStreamFailed,
   onTrackEnded,
@@ -62,10 +62,10 @@ export function useNativeAudioPlayer({
 
   const volumeRef = useRef(volume);
   const mutedRef = useRef(muted);
-  const repeatRef = useRef(repeat);
+  const shouldRepeatOnEndRef = useRef(shouldRepeatOnEnd);
   volumeRef.current = volume;
   mutedRef.current = muted;
-  repeatRef.current = repeat;
+  shouldRepeatOnEndRef.current = shouldRepeatOnEnd;
 
   const isNativeStation =
     station.streamType === 'audio' || station.streamType === 'hls';
@@ -319,8 +319,10 @@ export function useNativeAudioPlayer({
         if (loadSeqRef.current !== seq || audioRef.current !== audio) return;
         clearAllTimers();
         publishProgress(audio);
-        onTrackEndedRef.current?.(targetStation);
-        if (repeatRef.current && isAudioSeekable(audio)) {
+        const willRepeat =
+          isAudioSeekable(audio) && Boolean(shouldRepeatOnEndRef.current?.());
+        onTrackEndedRef.current?.(targetStation, willRepeat);
+        if (willRepeat) {
           try {
             audio.currentTime = 0;
           } catch {

@@ -33,8 +33,10 @@ import {
 } from '../utils/competitionEngine';
 import {
   formatPlaybackTime,
+  formatRepeatBadge,
   INITIAL_PLAYBACK_PROGRESS,
   type PlaybackProgressStore,
+  type RepeatTarget,
 } from '../utils/playbackProgress';
 import {
   createRecordedQuranStation,
@@ -63,7 +65,8 @@ interface RecordedQuranSectionProps {
   surahProgress?: Record<string, SurahListeningProgress>;
   progressStore?: PlaybackProgressStore;
   khatmahCount?: number;
-  repeatTrack?: boolean;
+  repeatTarget?: RepeatTarget;
+  repeatPlayNumber?: number;
   onToggleSurahCompleted?: (surahNumber: number) => void;
   onToggleRepeatSurah?: (recording: Station, playlist: Station[]) => void;
   onOpenCompetition?: () => void;
@@ -83,7 +86,7 @@ interface SurahCardProps {
   isCardLoading: boolean;
   isHighlighted: boolean;
   isSurahDone: boolean;
-  isRepeatActive?: boolean;
+  repeatBadge?: string | null;
   storedProgress?: SurahListeningProgress;
   progressStore?: PlaybackProgressStore;
   hasToggleCompletion: boolean;
@@ -103,7 +106,7 @@ function SurahCard({
   isCardLoading,
   isHighlighted,
   isSurahDone,
-  isRepeatActive = false,
+  repeatBadge = null,
   storedProgress,
   progressStore,
   hasToggleCompletion,
@@ -297,17 +300,33 @@ function SurahCard({
               e.stopPropagation();
               onToggleRepeat();
             }}
-            aria-pressed={isRepeatActive}
-            title={isRepeatActive ? t.seek.repeatOn : t.seek.repeatOff}
-            aria-label={isRepeatActive ? t.seek.repeatOn : t.seek.repeatOff}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-              isRepeatActive
-                ? 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/45'
-                : 'bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-[var(--accent-gold)]'
+            aria-pressed={Boolean(repeatBadge)}
+            title={
+              repeatBadge
+                ? `${t.seek.repeatOn} (${repeatBadge})`
+                : t.seek.repeatOff
+            }
+            aria-label={
+              repeatBadge
+                ? `${t.seek.repeatOn} (${repeatBadge})`
+                : t.seek.repeatOff
+            }
+            className={`h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              repeatBadge
+                ? 'px-2 gap-1 bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/45'
+                : 'w-8 bg-[var(--bg-surface-elevated)] text-[var(--text-muted)] hover:text-[var(--accent-gold)]'
             }`}
           >
-            {isRepeatActive ? (
-              <Repeat1 className="w-4 h-4" />
+            {repeatBadge ? (
+              <>
+                <Repeat1 className="w-3.5 h-3.5 shrink-0" />
+                <bdi
+                  dir="ltr"
+                  className="text-[10px] font-mono-tech font-extrabold tabular-nums"
+                >
+                  {repeatBadge}
+                </bdi>
+              </>
             ) : (
               <Repeat className="w-4 h-4" />
             )}
@@ -559,7 +578,8 @@ export function RecordedQuranSection({
   surahProgress = {},
   progressStore,
   khatmahCount = 0,
-  repeatTrack = false,
+  repeatTarget = null,
+  repeatPlayNumber = 1,
   onToggleSurahCompleted,
   onToggleRepeatSurah,
   onOpenCompetition,
@@ -1263,7 +1283,11 @@ export function RecordedQuranSection({
                 isCardLoading={isCardLoading}
                 isHighlighted={isHighlighted}
                 isSurahDone={isSurahDone}
-                isRepeatActive={Boolean(repeatTrack && isCardPlayingStation)}
+                repeatBadge={
+                  isCardPlayingStation
+                    ? formatRepeatBadge(repeatTarget, repeatPlayNumber)
+                    : null
+                }
                 storedProgress={surahProgress[String(surah.number)]}
                 progressStore={progressStore}
                 hasToggleCompletion={Boolean(onToggleSurahCompleted)}

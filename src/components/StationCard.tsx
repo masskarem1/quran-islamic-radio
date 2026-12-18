@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { Language, PlaybackStatus, Station } from '../types/radio';
 import type { TranslationDictionary } from '../i18n/translations';
-import { isNonLiveCard } from '../utils/playbackProgress';
+import { formatRepeatBadge, isNonLiveCard, type RepeatTarget } from '../utils/playbackProgress';
 import { EqualizerBars } from './EqualizerBars';
 import { StationLogo } from './StationLogo';
 
@@ -23,7 +23,8 @@ interface StationCardProps {
   status: PlaybackStatus;
   isFavorite: boolean;
   isReportedBroken?: boolean;
-  isRepeatActive?: boolean;
+  repeatTarget?: RepeatTarget;
+  repeatPlayNumber?: number;
   isActiveSeekable?: boolean;
   onSelect: (station: Station) => void;
   onToggleFavorite: (stationId: string) => void;
@@ -39,7 +40,8 @@ export const StationCard = memo(function StationCard({
   status,
   isFavorite,
   isReportedBroken = false,
-  isRepeatActive = false,
+  repeatTarget = null,
+  repeatPlayNumber = 1,
   isActiveSeekable = false,
   onSelect,
   onToggleFavorite,
@@ -50,7 +52,10 @@ export const StationCard = memo(function StationCard({
   const showRepeatOption =
     Boolean(onToggleRepeat) &&
     (isNonLiveCard(station) || (isSelected && isActiveSeekable));
-  const isCardRepeating = Boolean(isSelected && isRepeatActive);
+  const isCardRepeating = Boolean(isSelected && repeatTarget !== null);
+  const repeatBadge = isSelected
+    ? formatRepeatBadge(repeatTarget, repeatPlayNumber)
+    : null;
   const isActivePlaying =
     !isPortalOnly && isSelected && (status === 'playing' || status === 'ad');
   const isActiveLoading = !isPortalOnly && isSelected && status === 'loading';
@@ -167,9 +172,17 @@ export const StationCard = memo(function StationCard({
                 onToggleRepeat(station);
               }}
               aria-pressed={isCardRepeating}
-              aria-label={isCardRepeating ? t.seek.repeatOn : t.seek.repeatOff}
-              title={isCardRepeating ? t.seek.repeatOn : t.seek.repeatOff}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+              aria-label={
+                repeatBadge
+                  ? `${t.seek.repeatOn} (${repeatBadge})`
+                  : t.seek.repeatOff
+              }
+              title={
+                repeatBadge
+                  ? `${t.seek.repeatOn} (${repeatBadge})`
+                  : t.seek.repeatOff
+              }
+              className={`inline-flex items-center gap-1 p-1.5 rounded-lg transition-colors cursor-pointer ${
                 isCardRepeating
                   ? 'text-[var(--accent-gold)] bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/40'
                   : 'text-[var(--text-muted)] hover:text-[var(--accent-gold)] hover:bg-[var(--bg-surface-elevated)]'
@@ -179,6 +192,14 @@ export const StationCard = memo(function StationCard({
                 <Repeat1 className="w-4 h-4" />
               ) : (
                 <Repeat className="w-4 h-4" />
+              )}
+              {repeatBadge && (
+                <bdi
+                  dir="ltr"
+                  className="text-[10px] font-mono-tech font-extrabold tabular-nums"
+                >
+                  {repeatBadge}
+                </bdi>
               )}
             </button>
           )}

@@ -15,7 +15,7 @@ import {
 import type { Language, PlaybackStatus, Station } from '../types/radio';
 import type { TranslationDictionary } from '../i18n/translations';
 import { SeekBar } from './SeekBar';
-import type { PlaybackProgressStore } from '../utils/playbackProgress';
+import type { PlaybackProgressStore, RepeatTarget } from '../utils/playbackProgress';
 
 interface DrivingModeOverlayProps {
   t: TranslationDictionary;
@@ -38,8 +38,9 @@ interface DrivingModeOverlayProps {
   progressStore: PlaybackProgressStore;
   onSeekTo: (seconds: number) => void;
   onSeekBy: (deltaSeconds: number) => void;
-  repeatTrack?: boolean;
-  onToggleRepeat?: () => void;
+  repeatTarget?: RepeatTarget;
+  repeatPlayNumber?: number;
+  onCycleRepeat?: () => void;
 }
 
 interface WakeLockSentinelLike {
@@ -81,8 +82,9 @@ export function DrivingModeOverlay({
   progressStore,
   onSeekTo,
   onSeekBy,
-  repeatTrack = false,
-  onToggleRepeat,
+  repeatTarget = null,
+  repeatPlayNumber = 1,
+  onCycleRepeat,
 }: DrivingModeOverlayProps) {
   const [clock, setClock] = useState(() => formatClockTime(language));
   const [wakeLockActive, setWakeLockActive] = useState(false);
@@ -225,8 +227,9 @@ export function DrivingModeOverlay({
             store={progressStore}
             onSeekTo={onSeekTo}
             onSeekBy={onSeekBy}
-            repeat={repeatTrack}
-            onToggleRepeat={onToggleRepeat}
+            repeatTarget={repeatTarget}
+            repeatPlayNumber={repeatPlayNumber}
+            onCycleRepeat={onCycleRepeat}
           />
         </div>
       </div>

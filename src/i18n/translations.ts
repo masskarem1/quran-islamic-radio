@@ -210,6 +210,13 @@ export interface TranslationDictionary {
     recordedStatus: string;
     repeatOn: string;
     repeatOff: string;
+    repeatMenuTitle: string;
+    repeatOffOption: string;
+    repeatInfiniteOption: string;
+    repeatTimes: (count: number) => string;
+    repeatCustomPlaceholder: string;
+    repeatApplyBtn: string;
+    repeatFinishedToast: (count: number) => string;
   };
   companion: {
     adhkarButton: string;
@@ -747,6 +754,13 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       recordedStatus: 'تسجيل',
       repeatOn: 'التكرار مفعّل',
       repeatOff: 'تكرار المقطع',
+      repeatMenuTitle: 'عدد مرات التكرار',
+      repeatOffOption: 'إيقاف التكرار',
+      repeatInfiniteOption: 'تكرار مستمر (∞)',
+      repeatTimes: (count) => `${count} مرات`,
+      repeatCustomPlaceholder: 'عدد (2-99)',
+      repeatApplyBtn: 'تطبيق',
+      repeatFinishedToast: (count) => `اكتمل التكرار (${count}/${count})`,
     },
     companion: {
       adhkarButton: 'الأذكار',
@@ -1306,6 +1320,13 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       recordedStatus: 'Recording',
       repeatOn: 'Repeat On',
       repeatOff: 'Repeat',
+      repeatMenuTitle: 'Repeat Count',
+      repeatOffOption: 'Off',
+      repeatInfiniteOption: 'Loop Forever (∞)',
+      repeatTimes: (count) => `${count}×`,
+      repeatCustomPlaceholder: 'Custom (2-99)',
+      repeatApplyBtn: 'Set',
+      repeatFinishedToast: (count) => `Completed ${count} repeats`,
     },
     companion: {
       adhkarButton: 'Adhkar',

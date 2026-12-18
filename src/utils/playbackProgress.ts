@@ -89,3 +89,33 @@ export function isNonLiveCard(station: Station): boolean {
     station.id.startsWith('recorded-quran-')
   );
 }
+
+export type RepeatTarget = null | 'infinite' | number;
+
+export const REPEAT_PRESET_COUNTS = [2, 3, 5, 7, 10] as const;
+export const REPEAT_CYCLE_ORDER: RepeatTarget[] = [null, 'infinite', 3, 5, 10];
+export const MAX_REPEAT_COUNT = 99;
+
+export function sanitizeRepeatTarget(raw: unknown): RepeatTarget {
+  if (raw === 'infinite' || raw === true) return 'infinite';
+  if (typeof raw === 'number' && Number.isInteger(raw)) {
+    if (raw >= 2 && raw <= MAX_REPEAT_COUNT) return raw;
+  }
+  return null;
+}
+
+export function getNextCycledRepeatTarget(current: RepeatTarget): RepeatTarget {
+  const idx = REPEAT_CYCLE_ORDER.indexOf(current);
+  if (idx === -1) return null;
+  return REPEAT_CYCLE_ORDER[(idx + 1) % REPEAT_CYCLE_ORDER.length];
+}
+
+export function formatRepeatBadge(
+  target: RepeatTarget,
+  currentPlayNumber: number
+): string | null {
+  if (target === null) return null;
+  if (target === 'infinite') return '∞';
+  const clamped = Math.max(1, Math.min(target, Math.floor(currentPlayNumber) || 1));
+  return `${clamped}/${target}`;
+}

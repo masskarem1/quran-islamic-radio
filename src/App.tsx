@@ -59,7 +59,13 @@ import {
   extractSurahNumberFromStationId,
   type KnowledgeTrackId,
 } from './utils/competitionEngine';
-import { clampSeekTime, formatPlaybackTime } from './utils/playbackProgress';
+import {
+  clampSeekTime,
+  formatPlaybackTime,
+  getNextCycledRepeatTarget,
+  sanitizeRepeatTarget,
+  type RepeatTarget,
+} from './utils/playbackProgress';
 import {
   fetchWebIslamicStations,
   getCachedWebStations,
@@ -203,10 +209,19 @@ export function App() {
     'quran_radio_auto_failover',
     true
   );
-  const [repeatTrack, setRepeatTrack] = useLocalStorage<boolean>(
-    'quran_radio_repeat_track',
-    false
+  const [rawRepeatTarget, setRawRepeatTarget] = useLocalStorage<RepeatTarget>(
+    'quran_radio_repeat_target_v2',
+    null
   );
+  const repeatTarget = useMemo(
+    () => sanitizeRepeatTarget(rawRepeatTarget),
+    [rawRepeatTarget]
+  );
+  const [repeatPlayNumber, setRepeatPlayNumber] = useState(1);
+  const repeatTargetRef = useRef<RepeatTarget>(repeatTarget);
+  const repeatPlayNumberRef = useRef(repeatPlayNumber);
+  repeatTargetRef.current = repeatTarget;
+  repeatPlayNumberRef.current = repeatPlayNumber;
   const [dataSaverMode, setDataSaverMode] = useLocalStorage<boolean>(
     'quran_radio_data_saver',
     false
@@ -323,18 +338,31 @@ export function App() {
   );
 
   const handleStreamFailoverRef = useRef<(failed: Station) => void>(() => {});
-  const handleTrackEndedRef = useRef<(ended: Station) => void>(() => {});
+  const handleTrackEndedRef = useRef<(ended: Station, willRepeat: boolean) => void>(
+    () => {}
+  );
+  const handleShouldRepeatOnEndRef = useRef<() => boolean>(() => false);
+  const handleShouldRepeatOnEnd = useCallback(
+    () => handleShouldRepeatOnEndRef.current(),
+    []
+  );
 
   const nativePlayer = useNativeAudioPlayer({
     station: activeStation,
     volume: effectiveVolume,
     muted,
-    repeat: repeatTrack,
+    shouldRepeatOnEnd: handleShouldRepeatOnEnd,
     onStatusChange: setStatus,
     onStreamFailed: (failed) => handleStreamFailoverRef.current(failed),
-    onTrackEnded: (ended) => handleTrackEndedRef.current(ended),
+    onTrackEnded: (ended, willRepeat) =>
+      handleTrackEndedRef.current(ended, willRepeat),
   });
   const isActiveSeekable = useIsSeekable(nativePlayer.progressStore);
+
+  useEffect(() => {
+    repeatPlayNumberRef.current = 1;
+    setRepeatPlayNumber(1);
+  }, [activeStation.id]);
 
   const masperoPopup = useMasperoPopup();
   const pip = useDocumentPip({
@@ -711,37 +739,88 @@ export function App() {
     ]
   );
 
-  const handleToggleRepeat = useCallback(() => {
-    setRepeatTrack((prev) => !prev);
-  }, [setRepeatTrack]);
+  const handleSetRepeatTarget = useCallback(
+    (next: RepeatTarget) => {
+      const clean = sanitizeRepeatTarget(next);
+      repeatTargetRef.current = clean;
+      repeatPlayNumberRef.current = 1;
+      setRepeatPlayNumber(1);
+      setRawRepeatTarget(clean);
+    },
+    [setRawRepeatTarget]
+  );
+
+  const handleCycleRepeat = useCallback(() => {
+    handleSetRepeatTarget(getNextCycledRepeatTarget(repeatTarget));
+  }, [handleSetRepeatTarget, repeatTarget]);
+
+  handleShouldRepeatOnEndRef.current = () => {
+    const target = repeatTargetRef.current;
+    if (target === null) return false;
+    if (target === 'infinite') {
+      const nextCount = repeatPlayNumberRef.current + 1;
+      repeatPlayNumberRef.current = nextCount;
+      setRepeatPlayNumber(nextCount);
+      return true;
+    }
+    const current = repeatPlayNumberRef.current;
+    if (current < target) {
+      const nextCount = current + 1;
+      repeatPlayNumberRef.current = nextCount;
+      setRepeatPlayNumber(nextCount);
+      return true;
+    }
+    repeatPlayNumberRef.current = 1;
+    setRepeatPlayNumber(1);
+    setSmartToast(t.seek.repeatFinishedToast(target));
+    return false;
+  };
 
   const handleToggleRepeatForStation = useCallback(
     (station: Station) => {
       if (station.id === activeStation.id && !selectedRecordedQuran) {
-        setRepeatTrack((prev) => !prev);
+        handleCycleRepeat();
         return;
       }
-      setRepeatTrack(true);
+      if (repeatTarget === null) {
+        handleSetRepeatTarget('infinite');
+      } else {
+        repeatPlayNumberRef.current = 1;
+        setRepeatPlayNumber(1);
+      }
       handleSelectStation(station);
     },
     [
       activeStation.id,
+      handleCycleRepeat,
       handleSelectStation,
+      handleSetRepeatTarget,
+      repeatTarget,
       selectedRecordedQuran,
-      setRepeatTrack,
     ]
   );
 
   const handleToggleRepeatForSurah = useCallback(
     (recording: Station, playlist: Station[]) => {
       if (selectedRecordedQuran?.id === recording.id) {
-        setRepeatTrack((prev) => !prev);
+        handleCycleRepeat();
         return;
       }
-      setRepeatTrack(true);
+      if (repeatTarget === null) {
+        handleSetRepeatTarget('infinite');
+      } else {
+        repeatPlayNumberRef.current = 1;
+        setRepeatPlayNumber(1);
+      }
       handleSelectRecordedQuran(recording, playlist);
     },
-    [handleSelectRecordedQuran, selectedRecordedQuran?.id, setRepeatTrack]
+    [
+      handleCycleRepeat,
+      handleSelectRecordedQuran,
+      handleSetRepeatTarget,
+      repeatTarget,
+      selectedRecordedQuran?.id,
+    ]
   );
 
   const handleStopAdminPreview = useCallback(() => {
@@ -1002,11 +1081,11 @@ export function App() {
   );
 
   // Record cumulative Surah completion & advance to the next recorded Quran Surah
-  handleTrackEndedRef.current = (endedStation: Station) => {
+  handleTrackEndedRef.current = (endedStation: Station, willRepeat: boolean) => {
     if (endedStation.id.startsWith('recorded-quran-')) {
       competition.handleSurahTrackEnded(endedStation);
     }
-    if (repeatTrack) {
+    if (willRepeat) {
       return;
     }
     if (
@@ -1672,8 +1751,10 @@ export function App() {
                   progressStore={nativePlayer.progressStore}
                   onSeekTo={handleSeekTo}
                   onSeekBy={handleSeekBy}
-                  repeatTrack={repeatTrack}
-                  onToggleRepeat={handleToggleRepeat}
+                  repeatTarget={repeatTarget}
+                  repeatPlayNumber={repeatPlayNumber}
+                  onSetRepeatTarget={handleSetRepeatTarget}
+                  onShouldRepeatOnEnd={handleShouldRepeatOnEnd}
                 />
               </div>
             )}
@@ -1688,7 +1769,8 @@ export function App() {
               surahProgress={competition.surahProgress}
               progressStore={nativePlayer.progressStore}
               khatmahCount={competition.khatmahCount}
-              repeatTrack={repeatTrack}
+              repeatTarget={repeatTarget}
+              repeatPlayNumber={repeatPlayNumber}
               onToggleSurahCompleted={competition.toggleSurahCompleted}
               onToggleRepeatSurah={handleToggleRepeatForSurah}
               onOpenCompetition={() => setIsCompetitionOpen(true)}
@@ -1770,8 +1852,10 @@ export function App() {
                 progressStore={nativePlayer.progressStore}
                 onSeekTo={handleSeekTo}
                 onSeekBy={handleSeekBy}
-                repeatTrack={repeatTrack}
-                onToggleRepeat={handleToggleRepeat}
+                repeatTarget={repeatTarget}
+                repeatPlayNumber={repeatPlayNumber}
+                onSetRepeatTarget={handleSetRepeatTarget}
+                onShouldRepeatOnEnd={handleShouldRepeatOnEnd}
               />
             </div>
 
@@ -1909,7 +1993,8 @@ export function App() {
                         status={status}
                         isFavorite={favorites.includes(station.id)}
                         isReportedBroken={stationPulse.reportedBrokenIds.has(station.id)}
-                        isRepeatActive={repeatTrack}
+                        repeatTarget={repeatTarget}
+                        repeatPlayNumber={repeatPlayNumber}
                         isActiveSeekable={isActiveSeekable}
                         onSelect={handleSelectStation}
                         onToggleFavorite={handleToggleFavorite}
@@ -2143,8 +2228,9 @@ export function App() {
             progressStore={nativePlayer.progressStore}
             onSeekTo={handleSeekTo}
             onSeekBy={handleSeekBy}
-            repeatTrack={repeatTrack}
-            onToggleRepeat={handleToggleRepeat}
+            repeatTarget={repeatTarget}
+            repeatPlayNumber={repeatPlayNumber}
+            onCycleRepeat={handleCycleRepeat}
           />
         )}
 

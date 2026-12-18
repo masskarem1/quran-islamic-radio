@@ -60,7 +60,7 @@ interface SoundCloudPlayerBridgeProps {
   trackUrl: string;
   title: string;
   shouldPlay: boolean;
-  repeat?: boolean;
+  shouldRepeatOnEnd?: () => boolean;
   volume: number;
   muted: boolean;
   progressStore: PlaybackProgressStore;
@@ -156,7 +156,7 @@ export const SoundCloudPlayerBridge = forwardRef<
     trackUrl,
     title,
     shouldPlay,
-    repeat = false,
+    shouldRepeatOnEnd,
     volume,
     muted,
     progressStore,
@@ -174,14 +174,14 @@ export const SoundCloudPlayerBridge = forwardRef<
   const volumeRef = useRef(volume);
   const mutedRef = useRef(muted);
   const shouldPlayRef = useRef(shouldPlay);
-  const repeatRef = useRef(repeat);
+  const shouldRepeatOnEndRef = useRef(shouldRepeatOnEnd);
   const onStatusChangeRef = useRef(onStatusChange);
   const progressStoreRef = useRef(progressStore);
 
   volumeRef.current = volume;
   mutedRef.current = muted;
   shouldPlayRef.current = shouldPlay;
-  repeatRef.current = repeat;
+  shouldRepeatOnEndRef.current = shouldRepeatOnEnd;
   onStatusChangeRef.current = onStatusChange;
   progressStoreRef.current = progressStore;
 
@@ -317,7 +317,8 @@ export const SoundCloudPlayerBridge = forwardRef<
 
         widget.bind(Widget.Events.FINISH, () => {
           if (cancelled) return;
-          if (repeatRef.current) {
+          const willRepeat = Boolean(shouldRepeatOnEndRef.current?.());
+          if (willRepeat) {
             progressStoreRef.current.set({
               isSeekable: durationSecRef.current > 0,
               currentTime: 0,

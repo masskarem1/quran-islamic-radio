@@ -10,8 +10,11 @@ import {
   clampSeekTime,
   createPlaybackProgressStore,
   formatPlaybackTime,
+  formatRepeatBadge,
+  getNextCycledRepeatTarget,
   INITIAL_PLAYBACK_PROGRESS,
   isNonLiveCard,
+  sanitizeRepeatTarget,
 } from '../src/utils/playbackProgress';
 
 describe('clampSeekTime', () => {
@@ -175,13 +178,57 @@ describe('Non-live Repeat option', () => {
         isSelected: true,
         status: 'playing',
         isFavorite: false,
-        isRepeatActive: true,
+        repeatTarget: 5,
+        repeatPlayNumber: 2,
         onSelect: vi.fn(),
         onToggleFavorite: vi.fn(),
         onToggleRepeat: vi.fn(),
       })
     );
-    expect(nonLiveMarkup).toContain('aria-label="Repeat On"');
+    expect(nonLiveMarkup).toContain('aria-label="Repeat On (2/5)"');
     expect(nonLiveMarkup).toContain('aria-pressed="true"');
+    expect(nonLiveMarkup).toContain('>2/5</bdi>');
+  });
+
+  it('sanitizes, cycles, and formats finite and infinite repeat counts accurately', () => {
+    expect(sanitizeRepeatTarget('infinite')).toBe('infinite');
+    expect(sanitizeRepeatTarget(true)).toBe('infinite');
+    expect(sanitizeRepeatTarget(7)).toBe(7);
+    expect(sanitizeRepeatTarget(1)).toBeNull();
+    expect(sanitizeRepeatTarget(150)).toBeNull();
+    expect(sanitizeRepeatTarget('bad')).toBeNull();
+
+    expect(getNextCycledRepeatTarget(null)).toBe('infinite');
+    expect(getNextCycledRepeatTarget('infinite')).toBe(3);
+    expect(getNextCycledRepeatTarget(3)).toBe(5);
+    expect(getNextCycledRepeatTarget(5)).toBe(10);
+    expect(getNextCycledRepeatTarget(10)).toBeNull();
+    expect(getNextCycledRepeatTarget(7)).toBeNull();
+
+    expect(formatRepeatBadge(null, 1)).toBeNull();
+    expect(formatRepeatBadge('infinite', 4)).toBe('∞');
+    expect(formatRepeatBadge(3, 1)).toBe('1/3');
+    expect(formatRepeatBadge(3, 3)).toBe('3/3');
+    expect(formatRepeatBadge(3, 8)).toBe('3/3');
+  });
+
+  it('renders repeat progress badge inside SeekBar when onCycleRepeat is provided', () => {
+    const store = createPlaybackProgressStore();
+    store.set({ isSeekable: true, currentTime: 10, duration: 100 });
+
+    const markup = renderToStaticMarkup(
+      createElement(SeekBar, {
+        t: TRANSLATIONS.en,
+        store,
+        onSeekTo: vi.fn(),
+        onSeekBy: vi.fn(),
+        repeatTarget: 3,
+        repeatPlayNumber: 1,
+        onCycleRepeat: vi.fn(),
+      })
+    );
+
+    expect(markup).toContain('aria-label="Repeat On (1/3)"');
+    expect(markup).toContain('>1/3</span>');
   });
 });

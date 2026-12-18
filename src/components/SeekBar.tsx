@@ -3,7 +3,9 @@ import { Repeat, Repeat1, RotateCcw, RotateCw } from 'lucide-react';
 import type { TranslationDictionary } from '../i18n/translations';
 import {
   formatPlaybackTime,
+  formatRepeatBadge,
   type PlaybackProgressStore,
+  type RepeatTarget,
 } from '../utils/playbackProgress';
 
 const SKIP_SECONDS = 10;
@@ -23,8 +25,9 @@ interface SeekBarProps {
   store: PlaybackProgressStore;
   onSeekTo: (seconds: number) => void;
   onSeekBy: (deltaSeconds: number) => void;
-  repeat?: boolean;
-  onToggleRepeat?: () => void;
+  repeatTarget?: RepeatTarget;
+  repeatPlayNumber?: number;
+  onCycleRepeat?: () => void;
 }
 
 /**
@@ -36,13 +39,17 @@ export function SeekBar({
   store,
   onSeekTo,
   onSeekBy,
-  repeat = false,
-  onToggleRepeat,
+  repeatTarget = null,
+  repeatPlayNumber = 1,
+  onCycleRepeat,
 }: SeekBarProps) {
   const { isSeekable, currentTime, duration } = usePlaybackProgress(store);
   const [dragValue, setDragValue] = useState<number | null>(null);
 
   if (!isSeekable || duration <= 0) return null;
+
+  const repeatBadge = formatRepeatBadge(repeatTarget, repeatPlayNumber);
+  const isRepeatActive = repeatTarget !== null;
 
   const shownTime = dragValue ?? currentTime;
   const pct = Math.max(0, Math.min(100, (shownTime / duration) * 100));
@@ -100,26 +107,34 @@ export function SeekBar({
             <RotateCw className="w-3.5 h-3.5" />
           </button>
 
-          {onToggleRepeat && (
+          {onCycleRepeat && (
             <button
               type="button"
-              onClick={onToggleRepeat}
-              aria-pressed={repeat}
-              aria-label={repeat ? t.seek.repeatOn : t.seek.repeatOff}
-              title={repeat ? t.seek.repeatOn : t.seek.repeatOff}
+              onClick={onCycleRepeat}
+              aria-pressed={isRepeatActive}
+              aria-label={
+                repeatBadge
+                  ? `${t.seek.repeatOn} (${repeatBadge})`
+                  : t.seek.repeatOff
+              }
+              title={
+                repeatBadge
+                  ? `${t.seek.repeatOn} (${repeatBadge})`
+                  : t.seek.repeatOff
+              }
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer ${
-                repeat
+                isRepeatActive
                   ? 'bg-[var(--accent-gold-soft)] border-[var(--accent-gold)]/50 text-[var(--accent-gold)]'
                   : 'bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)]'
               }`}
             >
-              {repeat ? (
+              {isRepeatActive ? (
                 <Repeat1 className="w-3.5 h-3.5" />
               ) : (
                 <Repeat className="w-3.5 h-3.5" />
               )}
               <span className="hidden sm:inline">
-                {repeat ? t.seek.repeatOn : t.seek.repeatOff}
+                {repeatBadge ?? t.seek.repeatOff}
               </span>
             </button>
           )}

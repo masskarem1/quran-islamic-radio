@@ -39,8 +39,13 @@ import { EqualizerBars } from './EqualizerBars';
 import { SeekBar, useIsSeekable } from './SeekBar';
 import { StationLogo } from './StationLogo';
 import {
+  formatRepeatBadge,
   isNonLiveCard,
+  MAX_REPEAT_COUNT,
+  REPEAT_PRESET_COUNTS,
+  sanitizeRepeatTarget,
   type PlaybackProgressStore,
+  type RepeatTarget,
 } from '../utils/playbackProgress';
 
 interface NowPlayingDeckProps {
@@ -83,8 +88,10 @@ interface NowPlayingDeckProps {
   progressStore: PlaybackProgressStore;
   onSeekTo: (seconds: number) => void;
   onSeekBy: (deltaSeconds: number) => void;
-  repeatTrack?: boolean;
-  onToggleRepeat?: () => void;
+  repeatTarget?: RepeatTarget;
+  repeatPlayNumber?: number;
+  onSetRepeatTarget?: (target: RepeatTarget) => void;
+  onShouldRepeatOnEnd?: () => boolean;
 }
 
 export function NowPlayingDeck({
@@ -127,29 +134,44 @@ export function NowPlayingDeck({
   progressStore,
   onSeekTo,
   onSeekBy,
-  repeatTrack = false,
-  onToggleRepeat,
+  repeatTarget = null,
+  repeatPlayNumber = 1,
+  onSetRepeatTarget,
+  onShouldRepeatOnEnd,
 }: NowPlayingDeckProps) {
   const [monitorExpanded, setMonitorExpanded] = useState(false);
   const [sleepMenuOpen, setSleepMenuOpen] = useState(false);
+  const [repeatMenuOpen, setRepeatMenuOpen] = useState(false);
+  const [customRepeatInput, setCustomRepeatInput] = useState('');
   const sleepMenuRef = useRef<HTMLDivElement | null>(null);
+  const repeatMenuRef = useRef<HTMLDivElement | null>(null);
   const isRecordedMedia = useIsSeekable(progressStore);
 
   useEffect(() => {
-    if (!sleepMenuOpen) return;
+    if (!sleepMenuOpen && !repeatMenuOpen) return;
 
     const handlePointerDown = (event: PointerEvent) => {
+      const targetNode = event.target as Node;
       if (
+        sleepMenuOpen &&
         sleepMenuRef.current &&
-        !sleepMenuRef.current.contains(event.target as Node)
+        !sleepMenuRef.current.contains(targetNode)
       ) {
         setSleepMenuOpen(false);
+      }
+      if (
+        repeatMenuOpen &&
+        repeatMenuRef.current &&
+        !repeatMenuRef.current.contains(targetNode)
+      ) {
+        setRepeatMenuOpen(false);
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setSleepMenuOpen(false);
+        setRepeatMenuOpen(false);
       }
     };
 
@@ -159,11 +181,13 @@ export function NowPlayingDeck({
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [sleepMenuOpen]);
+  }, [repeatMenuOpen, sleepMenuOpen]);
 
   const isPortalOnly = station.streamType === 'maspero-portal';
   const isRecordedQuranSurah = station.id.startsWith('recorded-quran-');
   const isRepeatable = !isPortalOnly && (isNonLiveCard(station) || isRecordedMedia);
+  const repeatBadge = formatRepeatBadge(repeatTarget, repeatPlayNumber);
+  const isRepeatActive = repeatTarget !== null;
   const isPlaying = !isPortalOnly && (status === 'playing' || status === 'ad');
   const isLoading = !isPortalOnly && status === 'loading';
   const isDecorativeWaveformOnly =
@@ -442,25 +466,149 @@ export function NowPlayingDeck({
                 <NextIcon className="w-5 h-5" />
               </button>
 
-              {isRepeatable && onToggleRepeat && (
-                <button
-                  type="button"
-                  onClick={onToggleRepeat}
-                  aria-pressed={repeatTrack}
-                  aria-label={repeatTrack ? t.seek.repeatOn : t.seek.repeatOff}
-                  title={repeatTrack ? t.seek.repeatOn : t.seek.repeatOff}
-                  className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
-                    repeatTrack
-                      ? 'bg-[var(--accent-gold-soft)] border-[var(--accent-gold)]/50 text-[var(--accent-gold)]'
-                      : 'bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)]'
-                  }`}
-                >
-                  {repeatTrack ? (
-                    <Repeat1 className="w-5 h-5" />
-                  ) : (
-                    <Repeat className="w-5 h-5" />
+              {isRepeatable && onSetRepeatTarget && (
+                <div ref={repeatMenuRef} className="relative">
+                  <button
+                    type="button"
+                    aria-expanded={repeatMenuOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setRepeatMenuOpen((prev) => !prev)}
+                    aria-pressed={isRepeatActive}
+                    aria-label={
+                      repeatBadge
+                        ? `${t.seek.repeatOn} (${repeatBadge})`
+                        : t.seek.repeatOff
+                    }
+                    title={
+                      repeatBadge
+                        ? `${t.seek.repeatOn} (${repeatBadge})`
+                        : t.seek.repeatOff
+                    }
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-2.5 rounded-xl border transition-colors cursor-pointer ${
+                      isRepeatActive
+                        ? 'bg-[var(--accent-gold-soft)] border-[var(--accent-gold)]/50 text-[var(--accent-gold)]'
+                        : 'bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)]'
+                    }`}
+                  >
+                    {isRepeatActive ? (
+                      <Repeat1 className="w-5 h-5" />
+                    ) : (
+                      <Repeat className="w-5 h-5" />
+                    )}
+                    {repeatBadge && (
+                      <bdi
+                        dir="ltr"
+                        className="text-xs font-mono-tech font-extrabold tabular-nums"
+                      >
+                        {repeatBadge}
+                      </bdi>
+                    )}
+                  </button>
+
+                  {repeatMenuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute start-1/2 -translate-x-1/2 sm:start-0 sm:translate-x-0 mt-2 w-56 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl p-2 z-30 space-y-2"
+                    >
+                      <div className="px-1.5 text-[11px] font-bold text-[var(--text-muted)]">
+                        {t.seek.repeatMenuTitle}
+                      </div>
+
+                      <div className="space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSetRepeatTarget(null);
+                            setRepeatMenuOpen(false);
+                          }}
+                          className={`w-full text-start px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                            repeatTarget === null
+                              ? 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]'
+                              : 'hover:bg-[var(--bg-surface-hover)] text-[var(--text-secondary)]'
+                          }`}
+                        >
+                          {t.seek.repeatOffOption}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSetRepeatTarget('infinite');
+                            setRepeatMenuOpen(false);
+                          }}
+                          className={`w-full text-start px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                            repeatTarget === 'infinite'
+                              ? 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]'
+                              : 'hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {t.seek.repeatInfiniteOption}
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-1">
+                        {REPEAT_PRESET_COUNTS.map((count) => (
+                          <button
+                            key={count}
+                            type="button"
+                            onClick={() => {
+                              onSetRepeatTarget(count);
+                              setRepeatMenuOpen(false);
+                            }}
+                            className={`px-2 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                              repeatTarget === count
+                                ? 'bg-[var(--accent-gold)] border-[var(--accent-gold)] text-[#090d16]'
+                                : 'bg-[var(--bg-surface-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-gold)]/50'
+                            }`}
+                          >
+                            {t.seek.repeatTimes(count)}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 pt-1 border-t border-[var(--border-subtle)]">
+                        <input
+                          type="number"
+                          dir="ltr"
+                          min={2}
+                          max={MAX_REPEAT_COUNT}
+                          value={customRepeatInput}
+                          onChange={(e) => setCustomRepeatInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              const parsed = sanitizeRepeatTarget(
+                                Number.parseInt(customRepeatInput, 10)
+                              );
+                              if (typeof parsed === 'number') {
+                                onSetRepeatTarget(parsed);
+                                setCustomRepeatInput('');
+                                setRepeatMenuOpen(false);
+                              }
+                            }
+                          }}
+                          placeholder={t.seek.repeatCustomPlaceholder}
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-gold)]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const parsed = sanitizeRepeatTarget(
+                              Number.parseInt(customRepeatInput, 10)
+                            );
+                            if (typeof parsed === 'number') {
+                              onSetRepeatTarget(parsed);
+                              setCustomRepeatInput('');
+                              setRepeatMenuOpen(false);
+                            }
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-[var(--accent-gold)] text-[#090d16] text-xs font-extrabold shrink-0 cursor-pointer"
+                        >
+                          {t.seek.repeatApplyBtn}
+                        </button>
+                      </div>
+                    </div>
                   )}
-                </button>
+                </div>
               )}
             </div>
 
@@ -727,7 +875,7 @@ export function NowPlayingDeck({
                   trackUrl={station.streamUrl}
                   title={primaryName}
                   shouldPlay={status !== 'paused'}
-                  repeat={repeatTrack}
+                  shouldRepeatOnEnd={onShouldRepeatOnEnd}
                   volume={volume}
                   muted={muted}
                   progressStore={progressStore}
