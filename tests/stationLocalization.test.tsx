@@ -10,12 +10,16 @@ import {
 
 describe('bilingual station localization', () => {
   it('corrects the Minshawi name typo without changing the station title', () => {
-    expect(
-      localizeStationPair(
-        'المصحف المعلم بصوت الشيخ محمد سديق المنشاوي',
-        'Muallim Mushaf'
-      ).nameAr
-    ).toBe('المصحف المعلم بصوت الشيخ محمد صديق المنشاوي');
+    const variants = [
+      'تِلَاوَاتُ الْقُرْآنِ الْكَرِيمِ بِصَوْتِ الشَّيْخِ محمد سيدديق أل-محمد صديق المنشاوي',
+      'تِلَاوَاتُ الْقُرْآنِ الْكَرِيمِ بِصَوْتِ الشَّيْخِ محمد سيدديق محمد صديق المنشاوي',
+      'تِلَاوَاتُ الْقُرْآنِ الْكَرِيمِ بِصَوْتِ الشَّيْخِ محمد سديق المنشاوي',
+    ];
+    for (const variant of variants) {
+      expect(localizeStationPair(variant, 'Quran recitation').nameAr).toBe(
+        'تِلَاوَاتُ الْقُرْآنِ الْكَرِيمِ بِصَوْتِ الشَّيْخِ محمد صديق المنشاوي'
+      );
+    }
   });
 
   it('converts English-only station names cleanly into Arabic', () => {
