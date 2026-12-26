@@ -64,6 +64,21 @@ export const MASPERO_STATIONS: Station[] = [
     bitrate: 128,
     source: 'egypt',
   },
+  {
+    id: 'sa-sunnah-tv',
+    nameAr: 'إذاعة قناة السنة النبوية — المسجد النبوي الشريف',
+    nameEn: 'Al-Sunnah Al-Nabawiyah Live — Madinah',
+    descriptionAr:
+      'بث مباشر على مدار الساعة من المسجد النبوي الشريف — السنة النبوية والأحاديث والأذان.',
+    descriptionEn:
+      '24/7 live audio broadcast from Al-Masjid an-Nabawi in Madinah — Prophetic Sunnah, Hadith, and Adhan.',
+    category: 'islamic',
+    streamType: 'hls',
+    streamUrl:
+      'https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/saudi_sunnah-avc1_249984=1-mp4a_145600_ara=3.m3u8',
+    country: 'SA',
+    bitrate: 396,
+  },
 ];
 
 export const DEFAULT_STATION_ID = 'maspero-7';

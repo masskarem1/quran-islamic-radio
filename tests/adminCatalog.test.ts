@@ -101,6 +101,7 @@ describe('adminCatalog', () => {
       'adhkar-salawat-100',
       'admin-global-1',
       'maspero-7',
+      'sa-sunnah-tv',
     ]);
     expect(result[0]?.nameEn).toBe('Al-Husary Edited');
     expect(result.some((s) => s.id === 'eg-mustafa')).toBe(false);
