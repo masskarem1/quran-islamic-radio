@@ -282,6 +282,18 @@ export function useNativeAudioPlayer({
         clearStallTimer();
         stallTimerRef.current = window.setTimeout(() => {
           if (loadSeqRef.current !== seq || audioRef.current !== audio) return;
+          // Mobile browsers throttle timeupdate events while the screen is locked;
+          // verify audio actually stopped advancing before tearing down playback.
+          if (
+            !audio.paused &&
+            audio.readyState >= 3 &&
+            audio.currentTime > lastCurrentTime
+          ) {
+            lastCurrentTime = audio.currentTime;
+            isBuffering = false;
+            onStatusChangeRef.current('playing');
+            return;
+          }
           triggerFallbackOrError();
         }, ms);
       };
@@ -420,9 +432,14 @@ export function useNativeAudioPlayer({
             }
             const hls = new Hls({
               enableWorker: true,
-              lowLatencyMode: true,
+              lowLatencyMode: false,
+              maxBufferLength: 60,
+              maxMaxBufferLength: 120,
+              backBufferLength: 30,
             });
             hlsRef.current = hls;
+            let networkRecoveries = 0;
+            let mediaRecoveries = 0;
             // Treat as live until the playlist proves it is on-demand (VOD)
             hlsLiveRef.current = true;
             hls.on(Hls.Events.LEVEL_LOADED, (_event, data) => {
@@ -440,10 +457,25 @@ export function useNativeAudioPlayer({
               }
             });
             hls.on(Hls.Events.ERROR, (_event, data) => {
-              if (loadSeqRef.current !== seq) return;
-              if (data.fatal) {
-                triggerFallbackOrError();
+              if (loadSeqRef.current !== seq || hlsRef.current !== hls) return;
+              if (!data.fatal) return;
+              if (
+                data.type === Hls.ErrorTypes.NETWORK_ERROR &&
+                networkRecoveries < 3
+              ) {
+                networkRecoveries += 1;
+                hls.startLoad();
+                return;
               }
+              if (
+                data.type === Hls.ErrorTypes.MEDIA_ERROR &&
+                mediaRecoveries < 3
+              ) {
+                mediaRecoveries += 1;
+                hls.recoverMediaError();
+                return;
+              }
+              triggerFallbackOrError();
             });
           })
           .catch(() => {

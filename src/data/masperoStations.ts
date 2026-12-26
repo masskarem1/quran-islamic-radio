@@ -75,9 +75,9 @@ export const MASPERO_STATIONS: Station[] = [
     category: 'islamic',
     streamType: 'hls',
     streamUrl:
-      'https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/saudi_sunnah-avc1_249984=1-mp4a_145600_ara=3.m3u8',
+      'https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/saudi_sunnah-mp4a_145600_ara=3.m3u8',
     country: 'SA',
-    bitrate: 396,
+    bitrate: 146,
   },
 ];
 

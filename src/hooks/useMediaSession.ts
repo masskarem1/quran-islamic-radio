@@ -29,14 +29,23 @@ export function useMediaSession({
 
     const title = language === 'ar' ? station.nameAr : station.nameEn;
     const artist = language === 'ar' ? station.descriptionAr : station.descriptionEn;
-    const artworkUrl = station.logoUrl || '/icon.svg';
+    const artwork: MediaImage[] = station.logoUrl
+      ? [
+          { src: station.logoUrl },
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+        ]
+      : [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+        ];
 
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
         title,
         artist,
         album: appName,
-        artwork: [{ src: artworkUrl, sizes: '512x512', type: 'image/png' }],
+        artwork,
       });
 
       navigator.mediaSession.playbackState =
