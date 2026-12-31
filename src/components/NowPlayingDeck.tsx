@@ -44,9 +44,8 @@ import { isOfflineDownloadable } from '../utils/offlineAudioStore';
 import {
   formatRepeatBadge,
   isNonLiveCard,
-  MAX_REPEAT_COUNT,
+  parseCustomRepeatInput,
   REPEAT_PRESET_COUNTS,
-  sanitizeRepeatTarget,
   type PlaybackProgressStore,
   type RepeatTarget,
 } from '../utils/playbackProgress';
@@ -517,7 +516,7 @@ export function NowPlayingDeck({
                   {repeatMenuOpen && (
                     <div
                       role="menu"
-                      className="absolute start-1/2 -translate-x-1/2 sm:start-0 sm:translate-x-0 mt-2 w-56 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl p-2 z-30 space-y-2"
+                      className="absolute end-0 mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl p-2.5 z-30 space-y-2"
                     >
                       <div className="px-1.5 text-[11px] font-bold text-[var(--text-muted)]">
                         {t.seek.repeatMenuTitle}
@@ -574,47 +573,49 @@ export function NowPlayingDeck({
                         ))}
                       </div>
 
-                      <div className="flex items-center gap-1.5 pt-1 border-t border-[var(--border-subtle)]">
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const result = parseCustomRepeatInput(customRepeatInput);
+                          if (result.valid) {
+                            onSetRepeatTarget(result.target);
+                            setCustomRepeatInput('');
+                            setRepeatMenuOpen(false);
+                          }
+                        }}
+                        className="flex items-center gap-1.5 pt-1.5 border-t border-[var(--border-subtle)]"
+                      >
                         <input
-                          type="number"
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9\u0660-\u0669\u06F0-\u06F9]*"
                           dir="ltr"
-                          min={2}
-                          max={MAX_REPEAT_COUNT}
+                          maxLength={3}
                           value={customRepeatInput}
-                          onChange={(e) => setCustomRepeatInput(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              const parsed = sanitizeRepeatTarget(
-                                Number.parseInt(customRepeatInput, 10)
-                              );
-                              if (typeof parsed === 'number') {
-                                onSetRepeatTarget(parsed);
-                                setCustomRepeatInput('');
-                                setRepeatMenuOpen(false);
-                              }
-                            }
+                          onChange={(e) => {
+                            const cleaned = e.target.value
+                              .replace(/[\u0660-\u0669]/g, (d) =>
+                                String(d.charCodeAt(0) - 0x0660)
+                              )
+                              .replace(/[\u06F0-\u06F9]/g, (d) =>
+                                String(d.charCodeAt(0) - 0x06f0)
+                              )
+                              .replace(/[^\d]/g, '')
+                              .slice(0, 3);
+                            setCustomRepeatInput(cleaned);
                           }}
                           placeholder={t.seek.repeatCustomPlaceholder}
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-gold)]"
+                          aria-label={t.seek.repeatCustomPlaceholder}
+                          className="w-full min-w-0 px-2.5 py-1.5 rounded-lg bg-[var(--bg-app)] border border-[var(--border-subtle)] text-base sm:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-gold)]"
                         />
                         <button
-                          type="button"
-                          onClick={() => {
-                            const parsed = sanitizeRepeatTarget(
-                              Number.parseInt(customRepeatInput, 10)
-                            );
-                            if (typeof parsed === 'number') {
-                              onSetRepeatTarget(parsed);
-                              setCustomRepeatInput('');
-                              setRepeatMenuOpen(false);
-                            }
-                          }}
-                          className="px-2.5 py-1.5 rounded-lg bg-[var(--accent-gold)] text-[#090d16] text-xs font-extrabold shrink-0 cursor-pointer"
+                          type="submit"
+                          disabled={!parseCustomRepeatInput(customRepeatInput).valid}
+                          className="px-3 py-1.5 rounded-lg bg-[var(--accent-gold)] disabled:opacity-45 text-[#090d16] text-xs font-extrabold shrink-0 cursor-pointer disabled:cursor-not-allowed"
                         >
                           {t.seek.repeatApplyBtn}
                         </button>
-                      </div>
+                      </form>
                     </div>
                   )}
                 </div>

@@ -39,6 +39,7 @@ html {
   background-color: var(--bg-app);
   color: var(--text-primary);
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -47,6 +48,7 @@ body {
   background-color: var(--bg-app);
   color: var(--text-primary);
   transition: background-color 0.2s ease, color 0.2s ease;
+  overflow-x: clip;
 }
 
 .font-mono-tech {

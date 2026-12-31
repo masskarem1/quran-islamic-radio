@@ -104,6 +104,32 @@ export function sanitizeRepeatTarget(raw: unknown): RepeatTarget {
   return null;
 }
 
+/**
+ * Normalizes Arabic-Indic (٠-٩) and Persian (۰-۹) digits to ASCII 0-9
+ * and parses a custom repeat count string.
+ * Returns:
+ *  - `null` if the user entered `1` (play once / disable repeat) or invalid empty input
+ *  - `{ valid: true, target }` for valid input (`1` -> `null`, `2..99` -> number, `>99` -> 99)
+ *  - `{ valid: false }` if empty or `0` / non-numeric
+ */
+export function parseCustomRepeatInput(
+  raw: string
+): { valid: true; target: RepeatTarget } | { valid: false } {
+  const normalized = raw
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[^\d]/g, '');
+
+  if (!normalized) return { valid: false };
+  const parsed = Number.parseInt(normalized, 10);
+  if (!Number.isFinite(parsed) || parsed < 1) return { valid: false };
+  if (parsed === 1) return { valid: true, target: null };
+  return {
+    valid: true,
+    target: Math.min(MAX_REPEAT_COUNT, parsed),
+  };
+}
+
 export function getNextCycledRepeatTarget(current: RepeatTarget): RepeatTarget {
   const idx = REPEAT_CYCLE_ORDER.indexOf(current);
   if (idx === -1) return null;

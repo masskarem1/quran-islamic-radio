@@ -14,6 +14,7 @@ import {
   getNextCycledRepeatTarget,
   INITIAL_PLAYBACK_PROGRESS,
   isNonLiveCard,
+  parseCustomRepeatInput,
   sanitizeRepeatTarget,
 } from '../src/utils/playbackProgress';
 
@@ -210,6 +211,15 @@ describe('Non-live Repeat option', () => {
     expect(formatRepeatBadge(3, 1)).toBe('1/3');
     expect(formatRepeatBadge(3, 3)).toBe('3/3');
     expect(formatRepeatBadge(3, 8)).toBe('3/3');
+
+    expect(parseCustomRepeatInput('12')).toEqual({ valid: true, target: 12 });
+    expect(parseCustomRepeatInput('٥')).toEqual({ valid: true, target: 5 });
+    expect(parseCustomRepeatInput('١٥')).toEqual({ valid: true, target: 15 });
+    expect(parseCustomRepeatInput('۱۲')).toEqual({ valid: true, target: 12 });
+    expect(parseCustomRepeatInput('1')).toEqual({ valid: true, target: null });
+    expect(parseCustomRepeatInput('150')).toEqual({ valid: true, target: 99 });
+    expect(parseCustomRepeatInput('0')).toEqual({ valid: false });
+    expect(parseCustomRepeatInput('')).toEqual({ valid: false });
   });
 
   it('renders repeat progress badge inside SeekBar when onCycleRepeat is provided', () => {
