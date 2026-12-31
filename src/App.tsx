@@ -195,6 +195,7 @@ export function App() {
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [isVisitorsOpen, setIsVisitorsOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAdhkarOpen, setIsAdhkarOpen] = useState(false);
   const [isDrivingModeOpen, setIsDrivingModeOpen] = useState(false);
   const [isRemindersOpen, setIsRemindersOpen] = useState(false);
@@ -527,6 +528,7 @@ export function App() {
   }, [adminPreviewStation, nativePlayer]);
 
   const hasOpenModal =
+    isMobileMenuOpen ||
     isAdminOpen ||
     isDrivingModeOpen ||
     isOfflineOpen ||
@@ -540,7 +542,8 @@ export function App() {
     isShortcutsOpen;
 
   const handleCloseTopModal = useCallback(() => {
-    if (isAdminOpen) handleCloseAdmin();
+    if (isMobileMenuOpen) setIsMobileMenuOpen(false);
+    else if (isAdminOpen) handleCloseAdmin();
     else if (isDrivingModeOpen) setIsDrivingModeOpen(false);
     else if (isOfflineOpen) setIsOfflineOpen(false);
     else if (isCompetitionOpen) setIsCompetitionOpen(false);
@@ -559,6 +562,7 @@ export function App() {
     isAiOpen,
     isCompetitionOpen,
     isDrivingModeOpen,
+    isMobileMenuOpen,
     isOfflineOpen,
     isRemindersOpen,
     isShortcutsOpen,
@@ -1668,6 +1672,10 @@ export function App() {
         theme={theme}
         activeSection={activeSection}
         onGoHome={() => navigateToSection('welcome')}
+        onNavigateSection={navigateToSection}
+        isMenuOpen={isMobileMenuOpen}
+        onOpenMenu={() => setIsMobileMenuOpen(true)}
+        onCloseMenu={() => setIsMobileMenuOpen(false)}
         searchQuery={searchQuery}
         searchInputRef={searchInputRef}
         onSearchChange={setSearchQuery}

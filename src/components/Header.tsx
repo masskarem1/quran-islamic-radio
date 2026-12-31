@@ -1,12 +1,15 @@
-import type { RefObject } from 'react';
+import { useEffect, type RefObject } from 'react';
 import {
   BarChart3,
   Bell,
+  BookMarked,
   BookOpen,
   Download,
   HardDrive,
+  Home,
   Keyboard,
   Languages,
+  Menu,
   Moon,
   Plus,
   Radio,
@@ -28,6 +31,10 @@ interface HeaderProps {
   theme: Theme;
   activeSection: AppSection;
   onGoHome: () => void;
+  onNavigateSection?: (section: AppSection) => void;
+  isMenuOpen?: boolean;
+  onOpenMenu?: () => void;
+  onCloseMenu?: () => void;
   searchQuery: string;
   searchInputRef: RefObject<HTMLInputElement | null>;
   onSearchChange: (value: string) => void;
@@ -54,9 +61,14 @@ interface HeaderProps {
 
 export function Header({
   t,
+  language,
   theme,
   activeSection,
   onGoHome,
+  onNavigateSection,
+  isMenuOpen = false,
+  onOpenMenu,
+  onCloseMenu,
   searchQuery,
   searchInputRef,
   onSearchChange,
@@ -80,36 +92,120 @@ export function Header({
   canInstallPwa,
   onInstallPwa,
 }: HeaderProps) {
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseMenu?.();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMenuOpen, onCloseMenu]);
+
+  const runAndClose = (action: () => void) => {
+    onCloseMenu?.();
+    action();
+  };
+
+  const drawerLabels =
+    language === 'ar'
+      ? {
+          openMenu: 'فتح القائمة',
+          closeMenu: 'إغلاق القائمة',
+          sections: 'الأقسام',
+          companion: 'الرفيق الإسلامي',
+          library: 'المكتبة والإحصائيات',
+          settings: 'التطبيق والإعدادات',
+        }
+      : {
+          openMenu: 'Open menu',
+          closeMenu: 'Close menu',
+          sections: 'Sections',
+          companion: 'Islamic Companion',
+          library: 'Library & Stats',
+          settings: 'App & Settings',
+        };
+
   return (
+    <>
     <header className="sm:sticky sm:top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-app)]/90 backdrop-blur-md">
       <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
-        {/* Brand (click returns to Welcome Hub) */}
-        <button
-          type="button"
-          onClick={onGoHome}
-          className="order-1 shrink-0 flex items-center gap-2.5 sm:gap-3 text-start cursor-pointer group"
-        >
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/40 group-hover:border-[var(--accent-gold)] flex items-center justify-center text-[var(--accent-gold)] shrink-0 transition-colors">
-            <Radio className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
-                {t.appName}
-              </h1>
-              <span className="hidden sm:inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded-full bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/25">
-                FM / LIVE
-              </span>
+        {/* Start: Mobile Menu Button + Brand (click brand returns to Welcome Hub) */}
+        <div className="order-1 flex items-center gap-2 sm:gap-2.5 min-w-0">
+          {onOpenMenu && (
+            <button
+              type="button"
+              onClick={onOpenMenu}
+              aria-label={drawerLabels.openMenu}
+              aria-expanded={isMenuOpen}
+              aria-controls="mobile-nav-drawer"
+              className="lg:hidden relative shrink-0 p-2 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              <Menu className="w-5 h-5 text-[var(--accent-gold)]" />
+              {(remindersActive || offlineCount > 0) && (
+                <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-emerald-400" />
+              )}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onGoHome}
+            className="shrink-0 flex items-center gap-2 sm:gap-3 text-start cursor-pointer group min-w-0"
+          >
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/40 group-hover:border-[var(--accent-gold)] flex items-center justify-center text-[var(--accent-gold)] shrink-0 transition-colors">
+              <Radio className="w-5 h-5" />
             </div>
-            <p className="text-xs text-[var(--text-muted)] truncate hidden xl:block max-w-[270px] 2xl:max-w-[340px]">
-              {t.appSubtitle}
-            </p>
-          </div>
-        </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-[var(--text-primary)] truncate">
+                  {t.appName}
+                </h1>
+                <span className="hidden sm:inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded-full bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/25">
+                  FM / LIVE
+                </span>
+              </div>
+              <p className="text-xs text-[var(--text-muted)] truncate hidden xl:block max-w-[270px] 2xl:max-w-[340px]">
+                {t.appSubtitle}
+              </p>
+            </div>
+          </button>
+        </div>
+
+        {/* Mobile Quick Actions (calm single row; all full tools live in the side drawer) */}
+        <div className="order-2 lg:hidden flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenAi}
+            title={t.smart.aiAssistant}
+            aria-label={t.smart.aiAssistant}
+            className="p-2 rounded-xl bg-[var(--accent-gold-soft)] hover:bg-[var(--accent-gold)]/25 border border-[var(--accent-gold)]/40 text-[var(--accent-gold)] transition-colors cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            title={theme === 'dark' ? t.toggleThemeLight : t.toggleThemeDark}
+            aria-label={theme === 'dark' ? t.toggleThemeLight : t.toggleThemeDark}
+            className="p-2 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors cursor-pointer"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4 text-[var(--accent-gold)]" />
+            ) : (
+              <Moon className="w-4 h-4 text-[var(--accent-gold)]" />
+            )}
+          </button>
+        </div>
 
         {/* Search (only inside Live Radio directory view) */}
         {activeSection === 'radio' && (
-          <div className="order-2 w-full lg:w-auto lg:flex-1 lg:min-w-[190px] lg:max-w-md relative">
+          <div className="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 lg:min-w-[190px] lg:max-w-md relative">
             <label htmlFor="station-search-input" className="sr-only">
               {t.searchPlaceholder}
             </label>
@@ -142,8 +238,8 @@ export function Header({
           </div>
         )}
 
-        {/* Actions */}
-        <div className="order-3 w-full lg:w-auto lg:ms-auto flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar lg:overflow-visible pb-0.5 lg:pb-0">
+        {/* Desktop Actions (hidden on mobile/tablet — accessed via side drawer) */}
+        <div className="hidden lg:flex order-3 lg:w-auto lg:ms-auto items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onOpenAi}
@@ -331,5 +427,284 @@ export function Header({
         </div>
       </div>
     </header>
+
+    {/* Mobile & Tablet Collapsible Side Drawer */}
+    {isMenuOpen && (
+      <div
+        id="mobile-nav-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t.appName}
+        className="fixed inset-0 z-50 lg:hidden flex"
+      >
+        {/* Backdrop */}
+        <button
+          type="button"
+          aria-label={drawerLabels.closeMenu}
+          onClick={onCloseMenu}
+          className="fixed inset-0 bg-black/60 backdrop-blur-[2px] cursor-pointer"
+        />
+
+        {/* Drawer Panel (anchored to start: right in Arabic RTL, left in English LTR) */}
+        <aside className="relative z-10 h-full w-[min(86vw,320px)] bg-[var(--bg-surface)] border-e border-[var(--border-strong)] shadow-2xl flex flex-col overflow-hidden">
+          {/* Drawer Header */}
+          <div className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-[var(--border-subtle)]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/40 flex items-center justify-center text-[var(--accent-gold)] shrink-0">
+                <Radio className="w-4.5 h-4.5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold text-[var(--text-primary)] truncate">
+                  {t.appName}
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] truncate">
+                  {t.appSubtitle}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onCloseMenu}
+              aria-label={drawerLabels.closeMenu}
+              className="p-2 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-secondary)] cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Drawer Content */}
+          <div className="flex-1 overflow-y-auto p-3 space-y-4">
+            {/* Group 1: Main Sections */}
+            <div className="space-y-1">
+              <div className="px-2.5 text-[11px] font-bold text-[var(--text-muted)]">
+                {drawerLabels.sections}
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  runAndClose(() =>
+                    onNavigateSection ? onNavigateSection('welcome') : onGoHome()
+                  )
+                }
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-colors cursor-pointer ${
+                  activeSection === 'welcome'
+                    ? 'bg-[var(--accent-gold)] text-[#0b101b]'
+                    : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
+                }`}
+              >
+                <Home className="w-4 h-4 shrink-0" />
+                <span>{t.welcome.navHome}</span>
+              </button>
+
+              {onNavigateSection && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => runAndClose(() => onNavigateSection('radio'))}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-colors cursor-pointer ${
+                      activeSection === 'radio'
+                        ? 'bg-[var(--accent-gold)] text-[#0b101b]'
+                        : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
+                    }`}
+                  >
+                    <Radio className="w-4 h-4 shrink-0" />
+                    <span>{t.welcome.navRadio}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => runAndClose(() => onNavigateSection('recorded'))}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-colors cursor-pointer ${
+                      activeSection === 'recorded'
+                        ? 'bg-[var(--accent-gold)] text-[#0b101b]'
+                        : 'text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
+                    }`}
+                  >
+                    <BookMarked className="w-4 h-4 shrink-0" />
+                    <span>{t.welcome.navRecorded}</span>
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Group 2: Islamic Companion */}
+            <div className="space-y-1 pt-2 border-t border-[var(--border-subtle)]">
+              <div className="px-2.5 text-[11px] font-bold text-[var(--text-muted)]">
+                {drawerLabels.companion}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => runAndClose(onOpenAi)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-[var(--accent-gold)] bg-[var(--accent-gold-soft)]/70 hover:bg-[var(--accent-gold-soft)] transition-colors cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span>{t.smart.aiAssistant}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => runAndClose(onOpenAdhkar)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+              >
+                <BookOpen className="w-4 h-4 text-[var(--accent-gold)] shrink-0" />
+                <span>{t.companion.adhkarButton}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => runAndClose(onOpenReminders)}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+              >
+                <span className="flex items-center gap-3">
+                  <Bell
+                    className={`w-4 h-4 shrink-0 ${
+                      remindersActive ? 'text-emerald-400' : 'text-[var(--accent-gold)]'
+                    }`}
+                  />
+                  <span>{t.reminders.buttonLabel}</span>
+                </span>
+                {remindersActive && (
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                )}
+              </button>
+
+              {onOpenCompetition && (
+                <button
+                  type="button"
+                  onClick={() => runAndClose(onOpenCompetition)}
+                  className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-3">
+                    <Trophy className="w-4 h-4 text-[var(--accent-gold)] shrink-0" />
+                    <span>{t.competition.buttonLabel}</span>
+                  </span>
+                  {weeklyPoints > 0 && (
+                    <span className="font-mono-tech text-[11px] px-2 py-0.5 rounded-full bg-[var(--accent-gold)] text-[#0b101b]">
+                      {weeklyPoints}
+                    </span>
+                  )}
+                </button>
+              )}
+            </div>
+
+            {/* Group 3: Library & Stats */}
+            <div className="space-y-1 pt-2 border-t border-[var(--border-subtle)]">
+              <div className="px-2.5 text-[11px] font-bold text-[var(--text-muted)]">
+                {drawerLabels.library}
+              </div>
+
+              {onOpenOffline && offlineCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => runAndClose(onOpenOffline)}
+                  className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/15 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-3">
+                    <HardDrive className="w-4 h-4 shrink-0" />
+                    <span>{t.offline.buttonLabel}</span>
+                  </span>
+                  <span className="font-mono-tech text-[11px] px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950">
+                    {offlineCount}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => runAndClose(onOpenStats)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+              >
+                <BarChart3 className="w-4 h-4 text-[var(--accent-gold)] shrink-0" />
+                <span>{t.smart.listeningStats}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => runAndClose(onOpenVisitors)}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+              >
+                <span className="flex items-center gap-3">
+                  <Users className="w-4 h-4 text-[var(--accent-gold)] shrink-0" />
+                  <span>{t.smart.visitors.visitorsButton}</span>
+                </span>
+                <span className="flex items-center gap-1.5">
+                  {foreverVisitorsCount !== null && (
+                    <span className="font-mono-tech text-[11px] px-1.5 py-0.5 rounded-full bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]">
+                      {foreverVisitorsCount.toLocaleString()}
+                    </span>
+                  )}
+                  {todayVisitorsCount !== null && (
+                    <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
+                      <span>{t.smart.visitors.today}</span>
+                      <span className="font-mono-tech tabular-nums">
+                        {todayVisitorsCount.toLocaleString()}
+                      </span>
+                    </span>
+                  )}
+                </span>
+              </button>
+
+              {activeSection === 'radio' && (
+                <button
+                  type="button"
+                  onClick={() => runAndClose(onOpenAddModal)}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+                >
+                  <Plus className="w-4 h-4 text-[var(--accent-gold)] shrink-0" />
+                  <span>{t.addStation}</span>
+                </button>
+              )}
+            </div>
+
+            {/* Group 4: Settings & App */}
+            <div className="space-y-1 pt-2 border-t border-[var(--border-subtle)]">
+              <div className="px-2.5 text-[11px] font-bold text-[var(--text-muted)]">
+                {drawerLabels.settings}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => runAndClose(onToggleLanguage)}
+                className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+              >
+                <span className="flex items-center gap-3">
+                  <Languages className="w-4 h-4 text-[var(--accent-gold)] shrink-0" />
+                  <span>{t.languageSwitch}</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => runAndClose(onToggleTheme)}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+              >
+                {theme === 'dark' ? (
+                  <Sun className="w-4 h-4 text-[var(--accent-gold)] shrink-0" />
+                ) : (
+                  <Moon className="w-4 h-4 text-[var(--accent-gold)] shrink-0" />
+                )}
+                <span>
+                  {theme === 'dark' ? t.toggleThemeLight : t.toggleThemeDark}
+                </span>
+              </button>
+
+              {canInstallPwa && (
+                <button
+                  type="button"
+                  onClick={() => runAndClose(onInstallPwa)}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold text-emerald-400 bg-emerald-500/12 hover:bg-emerald-500/20 transition-colors cursor-pointer"
+                >
+                  <Download className="w-4 h-4 shrink-0" />
+                  <span>{t.smart.installApp}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </aside>
+      </div>
+    )}
+    </>
   );
 }
