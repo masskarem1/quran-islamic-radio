@@ -133,9 +133,9 @@ export function Header({
   return (
     <>
     <header className="sm:sticky sm:top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-app)]/90 backdrop-blur-md">
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap 2xl:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
         {/* Start: Mobile Menu Button + Brand (click brand returns to Welcome Hub) */}
-        <div className="order-1 flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <div className="order-1 shrink-0 flex items-center gap-2 sm:gap-2.5 min-w-0">
           {onOpenMenu && (
             <button
               type="button"
@@ -165,7 +165,7 @@ export function Header({
                 <h1 className="text-base sm:text-xl font-extrabold tracking-tight text-[var(--text-primary)] truncate">
                   {t.appName}
                 </h1>
-                <span className="hidden sm:inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded-full bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/25">
+                <span className="hidden 2xl:inline-flex shrink-0 whitespace-nowrap items-center gap-1 text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded-full bg-[var(--accent-gold-soft)] text-[var(--accent-gold)] border border-[var(--accent-gold)]/25">
                   FM / LIVE
                 </span>
               </div>
@@ -205,7 +205,7 @@ export function Header({
 
         {/* Search (only inside Live Radio directory view) */}
         {activeSection === 'radio' && (
-          <div className="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 lg:min-w-[190px] lg:max-w-md relative">
+          <div className="order-3 2xl:order-2 w-full 2xl:w-auto 2xl:flex-1 2xl:min-w-[200px] 2xl:max-w-md relative">
             <label htmlFor="station-search-input" className="sr-only">
               {t.searchPlaceholder}
             </label>
@@ -239,7 +239,7 @@ export function Header({
         )}
 
         {/* Desktop Actions (hidden on mobile/tablet — accessed via side drawer) */}
-        <div className="hidden lg:flex order-3 lg:w-auto lg:ms-auto items-center gap-1.5 sm:gap-2">
+        <div className="hidden lg:flex order-2 2xl:order-3 lg:w-auto lg:ms-auto items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onOpenAi}
@@ -369,7 +369,7 @@ export function Header({
               </span>
             )}
             {foreverVisitsCount !== null && (
-              <span className="hidden xl:inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
+              <span className="hidden 2xl:inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
                 <span className="font-mono-tech tabular-nums">
                   {foreverVisitsCount.toLocaleString()}
                 </span>

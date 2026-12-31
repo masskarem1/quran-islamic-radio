@@ -220,7 +220,11 @@ export function DrivingModeOverlay({
       <div className="flex flex-col items-center text-center gap-7 my-auto max-w-2xl mx-auto w-full">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-bold text-amber-400">
           <Radio className="w-3.5 h-3.5" />
-          <span>{t.status[status]}</span>
+          <span>
+            {isRepeatable && status === 'playing'
+              ? t.seek.recordedStatus
+              : t.status[status]}
+          </span>
         </div>
 
         <h2 className="text-2xl sm:text-4xl font-extrabold text-white leading-tight px-2">
@@ -268,9 +272,10 @@ export function DrivingModeOverlay({
             store={progressStore}
             onSeekTo={onSeekTo}
             onSeekBy={onSeekBy}
+            darkSurface
             repeatTarget={repeatTarget}
             repeatPlayNumber={repeatPlayNumber}
-            onCycleRepeat={onCycleRepeat}
+            onCycleRepeat={onSetRepeatTarget ? undefined : onCycleRepeat}
           />
         </div>
       </div>

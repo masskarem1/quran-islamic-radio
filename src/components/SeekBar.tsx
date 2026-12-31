@@ -28,6 +28,7 @@ interface SeekBarProps {
   repeatTarget?: RepeatTarget;
   repeatPlayNumber?: number;
   onCycleRepeat?: () => void;
+  darkSurface?: boolean;
 }
 
 /**
@@ -42,6 +43,7 @@ export function SeekBar({
   repeatTarget = null,
   repeatPlayNumber = 1,
   onCycleRepeat,
+  darkSurface = false,
 }: SeekBarProps) {
   const { isSeekable, currentTime, duration } = usePlaybackProgress(store);
   const [dragValue, setDragValue] = useState<number | null>(null);
@@ -76,12 +78,18 @@ export function SeekBar({
         onBlur={commitDrag}
         className="seek-slider w-full cursor-pointer"
         style={{
-          background: `linear-gradient(to right, var(--accent-gold) 0%, var(--accent-gold) ${pct}%, var(--bg-surface-elevated) ${pct}%, var(--bg-surface-elevated) 100%)`,
+          background: darkSurface
+            ? `linear-gradient(to right, #fbbf24 0%, #fbbf24 ${pct}%, #27272a ${pct}%, #27272a 100%)`
+            : `linear-gradient(to right, var(--accent-gold) 0%, var(--accent-gold) ${pct}%, var(--bg-surface-elevated) ${pct}%, var(--bg-surface-elevated) 100%)`,
         }}
       />
 
       <div className="flex items-center justify-between gap-2">
-        <span className="min-w-[52px] text-[11px] font-mono-tech tabular-nums text-[var(--text-secondary)]">
+        <span
+          className={`min-w-[52px] text-[11px] font-mono-tech tabular-nums ${
+            darkSurface ? 'text-zinc-300' : 'text-[var(--text-secondary)]'
+          }`}
+        >
           {formatPlaybackTime(shownTime)}
         </span>
 
@@ -91,7 +99,11 @@ export function SeekBar({
             onClick={() => onSeekBy(-SKIP_SECONDS)}
             aria-label={t.seek.back(SKIP_SECONDS)}
             title={t.seek.back(SKIP_SECONDS)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[11px] font-mono-tech font-bold text-[var(--text-secondary)] hover:text-[var(--accent-gold)] transition-colors cursor-pointer"
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-mono-tech font-bold transition-colors cursor-pointer ${
+              darkSurface
+                ? 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-zinc-200 hover:text-amber-400'
+                : 'bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)]'
+            }`}
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>{SKIP_SECONDS}</span>
@@ -101,7 +113,11 @@ export function SeekBar({
             onClick={() => onSeekBy(SKIP_SECONDS)}
             aria-label={t.seek.forward(SKIP_SECONDS)}
             title={t.seek.forward(SKIP_SECONDS)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[11px] font-mono-tech font-bold text-[var(--text-secondary)] hover:text-[var(--accent-gold)] transition-colors cursor-pointer"
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-mono-tech font-bold transition-colors cursor-pointer ${
+              darkSurface
+                ? 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-zinc-200 hover:text-amber-400'
+                : 'bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--accent-gold)]'
+            }`}
           >
             <span>{SKIP_SECONDS}</span>
             <RotateCw className="w-3.5 h-3.5" />
@@ -140,7 +156,11 @@ export function SeekBar({
           )}
         </div>
 
-        <span className="min-w-[52px] text-end text-[11px] font-mono-tech tabular-nums text-[var(--text-muted)]">
+        <span
+          className={`min-w-[52px] text-end text-[11px] font-mono-tech tabular-nums ${
+            darkSurface ? 'text-zinc-400' : 'text-[var(--text-muted)]'
+          }`}
+        >
           {formatPlaybackTime(duration)}
         </span>
       </div>
