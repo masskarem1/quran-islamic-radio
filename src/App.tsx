@@ -1688,9 +1688,18 @@ export function App() {
         weeklyPoints={competition.weeklyPoints}
         offlineCount={offlineLib.savedTracks.length}
         onOpenOffline={() => setIsOfflineOpen(true)}
-        onOpenVisitors={() => setIsVisitorsOpen(true)}
+        onOpenVisitors={() => {
+          setIsVisitorsOpen(true);
+          void visitorStats.refresh();
+        }}
         foreverVisitorsCount={
           visitorStats.data?.configured ? (visitorStats.data.unique?.forever ?? 0) : null
+        }
+        todayVisitorsCount={
+          visitorStats.data?.configured ? (visitorStats.data.unique?.today ?? 0) : null
+        }
+        foreverVisitsCount={
+          visitorStats.data?.configured ? (visitorStats.data.visits?.forever ?? 0) : null
         }
         canInstallPwa={Boolean(installPromptEvent)}
         onInstallPwa={() => void handleInstallPwa()}

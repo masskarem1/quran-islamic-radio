@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface VisitorHistoryEntry {
   key: string;
@@ -62,6 +62,7 @@ function getTodayStorageKey(): string {
 export function useVisitorStats() {
   const [data, setData] = useState<VisitorStatsData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const lastFetchedAtRef = useRef<number>(0);
 
   const refresh = useCallback(async () => {
     setIsLoading(true);
@@ -69,6 +70,7 @@ export function useVisitorStats() {
       const res = await fetch('/api/visitors', { cache: 'no-store' });
       if (!res.ok) return;
       const json = (await res.json()) as VisitorStatsData;
+      lastFetchedAtRef.current = Date.now();
       setData(json);
     } catch {
       // Ignore network/offline errors
@@ -101,6 +103,7 @@ export function useVisitorStats() {
         if (!res.ok || cancelled) return;
         const json = (await res.json()) as VisitorStatsData;
         if (cancelled) return;
+        lastFetchedAtRef.current = Date.now();
         setData(json);
 
         if (!alreadyRecorded && json.configured) {
@@ -118,10 +121,22 @@ export function useVisitorStats() {
     };
 
     void run();
+
+    const handleVisibility = () => {
+      if (
+        document.visibilityState === 'visible' &&
+        Date.now() - lastFetchedAtRef.current > 60_000
+      ) {
+        void refresh();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, []);
+  }, [refresh]);
 
   return {
     data,

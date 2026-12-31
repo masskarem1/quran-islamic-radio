@@ -46,6 +46,8 @@ interface HeaderProps {
   onOpenOffline?: () => void;
   onOpenVisitors: () => void;
   foreverVisitorsCount: number | null;
+  todayVisitorsCount?: number | null;
+  foreverVisitsCount?: number | null;
   canInstallPwa: boolean;
   onInstallPwa: () => void;
 }
@@ -73,6 +75,8 @@ export function Header({
   onOpenOffline,
   onOpenVisitors,
   foreverVisitorsCount,
+  todayVisitorsCount = null,
+  foreverVisitsCount = null,
   canInstallPwa,
   onInstallPwa,
 }: HeaderProps) {
@@ -237,7 +241,19 @@ export function Header({
           <button
             type="button"
             onClick={onOpenVisitors}
-            title={t.smart.visitors.modalTitle}
+            title={
+              foreverVisitorsCount !== null
+                ? `${t.smart.visitors.modalTitle} — ${foreverVisitorsCount.toLocaleString()} ${t.smart.visitors.uniqueVisitors}${
+                    todayVisitorsCount !== null
+                      ? ` • ${t.smart.visitors.today}: ${todayVisitorsCount.toLocaleString()}`
+                      : ''
+                  }${
+                    foreverVisitsCount !== null
+                      ? ` • ${foreverVisitsCount.toLocaleString()} ${t.smart.visitors.totalVisits}`
+                      : ''
+                  }`
+                : t.smart.visitors.modalTitle
+            }
             aria-label={t.smart.visitors.modalTitle}
             className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--accent-gold)] transition-colors cursor-pointer"
           >
@@ -246,6 +262,22 @@ export function Header({
             {foreverVisitorsCount !== null && (
               <span className="font-mono-tech text-[11px] px-1.5 py-0.2 rounded-full bg-[var(--accent-gold-soft)] text-[var(--accent-gold)]">
                 {foreverVisitorsCount.toLocaleString()}
+              </span>
+            )}
+            {todayVisitorsCount !== null && (
+              <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-400">
+                <span>{t.smart.visitors.today}</span>
+                <span className="font-mono-tech tabular-nums">
+                  {todayVisitorsCount.toLocaleString()}
+                </span>
+              </span>
+            )}
+            {foreverVisitsCount !== null && (
+              <span className="hidden xl:inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
+                <span className="font-mono-tech tabular-nums">
+                  {foreverVisitsCount.toLocaleString()}
+                </span>
+                <span>{t.smart.visitors.totalVisits}</span>
               </span>
             )}
           </button>
