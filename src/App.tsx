@@ -2320,6 +2320,7 @@ export function App() {
             repeatTarget={repeatTarget}
             repeatPlayNumber={repeatPlayNumber}
             onCycleRepeat={handleCycleRepeat}
+            onSetRepeatTarget={handleSetRepeatTarget}
           />
         )}
 

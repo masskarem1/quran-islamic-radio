@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Loader2,
   Moon,
   Pause,
   Play,
   Radio,
+  Repeat,
+  Repeat1,
   ShieldCheck,
   SkipBack,
   SkipForward,
@@ -14,8 +16,15 @@ import {
 } from 'lucide-react';
 import type { Language, PlaybackStatus, Station } from '../types/radio';
 import type { TranslationDictionary } from '../i18n/translations';
-import { SeekBar } from './SeekBar';
-import type { PlaybackProgressStore, RepeatTarget } from '../utils/playbackProgress';
+import { SeekBar, useIsSeekable } from './SeekBar';
+import {
+  formatRepeatBadge,
+  isNonLiveCard,
+  parseCustomRepeatInput,
+  REPEAT_PRESET_COUNTS,
+  type PlaybackProgressStore,
+  type RepeatTarget,
+} from '../utils/playbackProgress';
 
 interface DrivingModeOverlayProps {
   t: TranslationDictionary;
@@ -41,6 +50,7 @@ interface DrivingModeOverlayProps {
   repeatTarget?: RepeatTarget;
   repeatPlayNumber?: number;
   onCycleRepeat?: () => void;
+  onSetRepeatTarget?: (target: RepeatTarget) => void;
 }
 
 interface WakeLockSentinelLike {
@@ -85,9 +95,35 @@ export function DrivingModeOverlay({
   repeatTarget = null,
   repeatPlayNumber = 1,
   onCycleRepeat,
+  onSetRepeatTarget,
 }: DrivingModeOverlayProps) {
   const [clock, setClock] = useState(() => formatClockTime(language));
   const [wakeLockActive, setWakeLockActive] = useState(false);
+  const [repeatMenuOpen, setRepeatMenuOpen] = useState(false);
+  const [customRepeatInput, setCustomRepeatInput] = useState('');
+  const repeatMenuRef = useRef<HTMLDivElement | null>(null);
+  const isRecordedMedia = useIsSeekable(progressStore);
+
+  useEffect(() => {
+    if (!repeatMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const targetNode = event.target as Node;
+      if (repeatMenuRef.current && !repeatMenuRef.current.contains(targetNode)) {
+        setRepeatMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setRepeatMenuOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [repeatMenuOpen]);
 
   useEffect(() => {
     setClock(formatClockTime(language));
@@ -141,6 +177,11 @@ export function DrivingModeOverlay({
 
   const isPlaying = status === 'playing' || status === 'ad';
   const isLoading = status === 'loading';
+  const isRepeatable =
+    station.streamType !== 'maspero-portal' &&
+    (isNonLiveCard(station) || isRecordedMedia);
+  const repeatBadge = formatRepeatBadge(repeatTarget, repeatPlayNumber);
+  const isRepeatActive = repeatTarget !== null;
   const primaryName = language === 'ar' ? station.nameAr : station.nameEn;
   const PrevIcon = language === 'ar' ? SkipForward : SkipBack;
   const NextIcon = language === 'ar' ? SkipBack : SkipForward;
@@ -234,13 +275,13 @@ export function DrivingModeOverlay({
         </div>
       </div>
 
-      {/* Bottom Controls: Mute + Sleep Cycle + Wake Lock status */}
+      {/* Bottom Controls: Mute + Sleep Cycle + Repeat Count + Wake Lock status */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={onToggleMute}
-            className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl border text-sm font-bold cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-4 sm:px-5 py-3 rounded-2xl border text-sm font-bold cursor-pointer ${
               muted
                 ? 'bg-rose-500/20 border-rose-500/40 text-rose-300'
                 : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-white'
@@ -257,7 +298,7 @@ export function DrivingModeOverlay({
           <button
             type="button"
             onClick={onCycleSleepTimer}
-            className={`inline-flex items-center gap-2 px-5 py-3 rounded-2xl border text-sm font-bold cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-4 sm:px-5 py-3 rounded-2xl border text-sm font-bold cursor-pointer ${
               sleepIsActive
                 ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
                 : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-zinc-200'
@@ -272,6 +313,149 @@ export function DrivingModeOverlay({
                 : t.sleepTimer}
             </span>
           </button>
+
+          {isRepeatable && onSetRepeatTarget && (
+            <div ref={repeatMenuRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={repeatMenuOpen}
+                aria-haspopup="menu"
+                aria-pressed={isRepeatActive}
+                aria-label={
+                  repeatBadge
+                    ? `${t.seek.repeatOn} (${repeatBadge})`
+                    : t.seek.repeatOff
+                }
+                onClick={() => setRepeatMenuOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-2 px-4 sm:px-5 py-3 rounded-2xl border text-sm font-bold cursor-pointer ${
+                  isRepeatActive
+                    ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
+                    : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700 text-zinc-200'
+                }`}
+              >
+                {isRepeatActive ? (
+                  <Repeat1 className="w-5 h-5" />
+                ) : (
+                  <Repeat className="w-5 h-5" />
+                )}
+                <span>
+                  {repeatBadge ? (
+                    <bdi dir="ltr" className="font-mono-tech tabular-nums">
+                      {repeatBadge}
+                    </bdi>
+                  ) : (
+                    t.seek.repeatMenuTitle
+                  )}
+                </span>
+              </button>
+
+              {repeatMenuOpen && (
+                <div
+                  role="menu"
+                  className="fixed inset-x-4 bottom-24 sm:absolute sm:inset-x-auto sm:start-0 sm:bottom-full sm:mb-2 sm:w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-zinc-700 bg-zinc-950 shadow-2xl p-3 z-50 space-y-2.5"
+                >
+                  <div className="px-1 text-xs font-bold text-zinc-400">
+                    {t.seek.repeatMenuTitle}
+                  </div>
+
+                  <div className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSetRepeatTarget(null);
+                        setRepeatMenuOpen(false);
+                      }}
+                      className={`w-full text-start px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
+                        repeatTarget === null
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'hover:bg-zinc-900 text-zinc-300'
+                      }`}
+                    >
+                      {t.seek.repeatOffOption}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSetRepeatTarget('infinite');
+                        setRepeatMenuOpen(false);
+                      }}
+                      className={`w-full text-start px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
+                        repeatTarget === 'infinite'
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'hover:bg-zinc-900 text-white'
+                      }`}
+                    >
+                      {t.seek.repeatInfiniteOption}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {REPEAT_PRESET_COUNTS.map((count) => (
+                      <button
+                        key={count}
+                        type="button"
+                        onClick={() => {
+                          onSetRepeatTarget(count);
+                          setRepeatMenuOpen(false);
+                        }}
+                        className={`px-2 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                          repeatTarget === count
+                            ? 'bg-amber-400 border-amber-400 text-black'
+                            : 'bg-zinc-900 border-zinc-700 text-white hover:border-amber-400/60'
+                        }`}
+                      >
+                        {t.seek.repeatTimes(count)}
+                      </button>
+                    ))}
+                  </div>
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const result = parseCustomRepeatInput(customRepeatInput);
+                      if (result.valid) {
+                        onSetRepeatTarget(result.target);
+                        setCustomRepeatInput('');
+                        setRepeatMenuOpen(false);
+                      }
+                    }}
+                    className="flex items-center gap-1.5 pt-2 border-t border-zinc-800"
+                  >
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9\u0660-\u0669\u06F0-\u06F9]*"
+                      dir="ltr"
+                      maxLength={3}
+                      value={customRepeatInput}
+                      onChange={(e) => {
+                        const cleaned = e.target.value
+                          .replace(/[\u0660-\u0669]/g, (d) =>
+                            String(d.charCodeAt(0) - 0x0660)
+                          )
+                          .replace(/[\u06F0-\u06F9]/g, (d) =>
+                            String(d.charCodeAt(0) - 0x06f0)
+                          )
+                          .replace(/[^\d]/g, '')
+                          .slice(0, 3);
+                        setCustomRepeatInput(cleaned);
+                      }}
+                      placeholder={t.seek.repeatCustomPlaceholder}
+                      aria-label={t.seek.repeatCustomPlaceholder}
+                      className="w-full min-w-0 px-3 py-2 rounded-xl bg-black border border-zinc-700 text-base sm:text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-400"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!parseCustomRepeatInput(customRepeatInput).valid}
+                      className="px-3.5 py-2 rounded-xl bg-amber-400 disabled:opacity-45 text-black text-xs font-extrabold shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      {t.seek.repeatApplyBtn}
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {wakeLockActive && (

@@ -133,10 +133,16 @@ describe('DrivingModeOverlay', () => {
         progressStore: store,
         onSeekTo: vi.fn(),
         onSeekBy: vi.fn(),
+        repeatTarget: 5,
+        repeatPlayNumber: 2,
+        onSetRepeatTarget: vi.fn(),
       })
     );
 
     expect(markup).toContain('aria-label="Seek bar"');
+    expect(markup).toContain('aria-haspopup="menu"');
+    expect(markup).toContain('aria-label="Repeat On (2/5)"');
+    expect(markup).toContain('>2/5</bdi>');
   });
 });
 
