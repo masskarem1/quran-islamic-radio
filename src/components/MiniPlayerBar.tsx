@@ -67,7 +67,11 @@ export function MiniPlayerBar({
   const NextIcon = language === 'ar' ? SkipBack : SkipForward;
 
   return (
-    <div className="fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-strong)] bg-[var(--bg-surface)]/95 backdrop-blur-md shadow-2xl">
+    <div className="fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-strong)] bg-[var(--bg-surface)]/92 backdrop-blur-xl shadow-2xl">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--accent-gold)]/45 to-transparent"
+      />
       <SeekProgressLine store={progressStore} />
       <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2.5 sm:gap-3">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">

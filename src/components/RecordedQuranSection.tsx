@@ -185,10 +185,10 @@ function SurahCard({
           onSelect();
         }
       }}
-      className={`group relative overflow-hidden rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer select-none ${
+      className={`group relative overflow-hidden rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition-all duration-200 cursor-pointer select-none ${
         isHighlighted
-          ? 'bg-[var(--bg-surface)] border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/45 shadow-md'
-          : 'bg-[var(--bg-app)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] hover:border-[var(--accent-gold)]/60'
+          ? 'bg-gradient-to-br from-[var(--accent-gold-soft)]/40 via-[var(--bg-surface)] to-[var(--bg-surface)] border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/45 shadow-[var(--shadow-card-hover)]'
+          : 'bg-[var(--bg-app)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] hover:border-[var(--accent-gold)]/60 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] hover:-translate-y-0.5'
       }`}
     >
       <SurahPerimeterProgress

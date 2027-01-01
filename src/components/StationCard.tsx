@@ -73,10 +73,10 @@ export const StationCard = memo(function StationCard({
           onSelect(station);
         }
       }}
-      className={`group relative rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 sm:gap-3 transition-all cursor-pointer select-none ${
+      className={`group relative rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 sm:gap-3 transition-all duration-200 cursor-pointer select-none ${
         isSelected
-          ? 'bg-[var(--bg-surface)] border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/40 shadow-lg'
-          : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
+          ? 'bg-gradient-to-br from-[var(--accent-gold-soft)]/50 via-[var(--bg-surface)] to-[var(--bg-surface)] border-[var(--accent-gold)] ring-1 ring-[var(--accent-gold)]/45 shadow-[var(--shadow-card-hover)]'
+          : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-subtle)] hover:border-[var(--accent-gold)]/40 shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] hover:-translate-y-0.5'
       }`}
     >
       {/* Top Row: Logo + Full Unobstructed Title */}

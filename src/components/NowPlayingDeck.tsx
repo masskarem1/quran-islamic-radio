@@ -234,9 +234,20 @@ export function NowPlayingDeck({
   return (
     <section
       aria-label={primaryName}
-      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-deck)] p-3.5 sm:p-6 transition-colors"
+      className="relative rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[var(--shadow-deck)] p-4 sm:p-6 transition-colors"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+      {/* Decorative wrapper keeps sheen clipped inside rounded corners without clipping dropdown menus */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl"
+      >
+        <div
+          className={`absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${
+            isPlaying ? 'via-[var(--accent-gold)]/75' : 'via-[var(--accent-gold)]/30'
+          } to-transparent transition-opacity`}
+        />
+      </div>
+      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
         {/* Left/Start: Station identity & controls */}
         <div className="lg:col-span-8 flex flex-col gap-3.5 sm:gap-5">
           {/* Station Identity */}
@@ -451,7 +462,7 @@ export function NowPlayingDeck({
                   type="button"
                   onClick={onTogglePlay}
                   aria-label={isPlaying ? t.pause : t.play}
-                  className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-initial max-w-[220px] sm:min-w-[132px] px-5 py-3 rounded-xl bg-[var(--accent-gold)] hover:bg-[var(--accent-gold-hover)] text-[#0b101b] font-extrabold text-sm shadow-md transition-transform active:scale-[0.98] cursor-pointer"
+                  className="btn-gold-primary inline-flex items-center justify-center gap-2 flex-1 sm:flex-initial max-w-[220px] sm:min-w-[136px] px-5 py-3 rounded-xl font-extrabold text-sm cursor-pointer"
                 >
                   {isLoading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -958,25 +969,49 @@ export function NowPlayingDeck({
               )}
             </div>
           ) : (
-            <div className="w-full aspect-video rounded-xl border border-[var(--border-subtle)] bg-gradient-to-br from-[var(--bg-surface-elevated)] to-[var(--bg-app)] flex flex-col items-center justify-center gap-3 p-4">
-              <div className="flex items-end gap-1.5 h-12">
-                {Array.from({ length: 12 }).map((_, idx) => (
+            <div className="relative overflow-hidden w-full aspect-video rounded-2xl border border-[var(--border-subtle)] bg-gradient-to-br from-[var(--bg-surface-elevated)] to-[var(--bg-app)] flex flex-col items-center justify-center gap-3.5 p-4">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 islamic-pattern opacity-60"
+              />
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute w-40 h-40 rounded-full bg-[var(--accent-gold)]/15 blur-3xl transition-opacity duration-500 ${
+                  status === 'playing' ? 'opacity-100' : 'opacity-35'
+                }`}
+              />
+              <div className="relative z-10 flex items-end gap-1.5 h-14">
+                {Array.from({ length: 14 }).map((_, idx) => (
                   <span
                     key={idx}
-                    style={{ animationDelay: `${idx * 90}ms` }}
-                    className={`w-1.5 h-full rounded-full bg-[var(--accent-gold)] eq-bar ${
+                    style={{ animationDelay: `${idx * 85}ms` }}
+                    className={`w-1.5 h-full rounded-full bg-gradient-to-t from-[var(--accent-gold)]/45 to-[var(--accent-gold)] eq-bar ${
                       status === 'playing'
-                        ? idx % 2 === 0
+                        ? idx % 3 === 0
                           ? 'eq-bar-1'
-                          : 'eq-bar-2'
+                          : idx % 3 === 1
+                          ? 'eq-bar-2'
+                          : 'eq-bar-3'
                         : 'scale-y-25 opacity-35'
                     }`}
                   />
                 ))}
               </div>
-              <span className="text-xs font-mono-tech text-[var(--text-muted)] truncate max-w-full">
-                {station.streamUrl}
-              </span>
+              <div className="relative z-10 flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--bg-surface)]/80 backdrop-blur-xs border border-[var(--border-subtle)] text-[11px] font-bold text-[var(--text-secondary)] max-w-full">
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    status === 'playing'
+                      ? isRecordedMedia
+                        ? 'bg-emerald-400'
+                        : 'bg-red-500 animate-pulse'
+                      : 'bg-[var(--text-muted)]/50'
+                  }`}
+                />
+                <span className="truncate">
+                  {t.categories[station.category]}
+                  {station.bitrate ? ` · ${station.bitrate} kbps` : ''}
+                </span>
+              </div>
             </div>
           )}
         </div>

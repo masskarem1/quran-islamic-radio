@@ -157,7 +157,7 @@ export function Header({
             onClick={onGoHome}
             className="shrink-0 flex items-center gap-2 sm:gap-3 text-start cursor-pointer group min-w-0"
           >
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/40 group-hover:border-[var(--accent-gold)] flex items-center justify-center text-[var(--accent-gold)] shrink-0 transition-colors">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[var(--accent-gold-soft)] to-[var(--accent-gold)]/5 border border-[var(--accent-gold)]/45 group-hover:border-[var(--accent-gold)] flex items-center justify-center text-[var(--accent-gold)] shrink-0 shadow-xs transition-all group-hover:scale-105">
               <Radio className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -442,11 +442,11 @@ export function Header({
           type="button"
           aria-label={drawerLabels.closeMenu}
           onClick={onCloseMenu}
-          className="fixed inset-0 bg-black/60 backdrop-blur-[2px] cursor-pointer"
+          className="backdrop-fade-in fixed inset-0 bg-black/60 backdrop-blur-[3px] cursor-pointer"
         />
 
         {/* Drawer Panel (anchored to start: right in Arabic RTL, left in English LTR) */}
-        <aside className="relative z-10 h-full w-[min(86vw,320px)] bg-[var(--bg-surface)] border-e border-[var(--border-strong)] shadow-2xl flex flex-col overflow-hidden">
+        <aside className="drawer-panel-in relative z-10 h-full w-[min(86vw,320px)] bg-[var(--bg-surface)] border-e border-[var(--border-strong)] shadow-2xl flex flex-col overflow-hidden">
           {/* Drawer Header */}
           <div className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-[var(--border-subtle)]">
             <div className="flex items-center gap-2.5 min-w-0">
