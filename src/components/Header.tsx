@@ -169,7 +169,7 @@ export function Header({
                   FM / LIVE
                 </span>
               </div>
-              <p className="text-xs text-[var(--text-muted)] truncate hidden xl:block max-w-[270px] 2xl:max-w-[340px]">
+              <p className="text-xs text-[var(--text-muted)] hidden xl:block whitespace-nowrap">
                 {t.appSubtitle}
               </p>
             </div>
@@ -457,7 +457,7 @@ export function Header({
                 <div className="text-sm font-extrabold text-[var(--text-primary)] truncate">
                   {t.appName}
                 </div>
-                <div className="text-[11px] text-[var(--text-muted)] truncate">
+                <div className="text-[11px] text-[var(--text-muted)] leading-snug line-clamp-2">
                   {t.appSubtitle}
                 </div>
               </div>

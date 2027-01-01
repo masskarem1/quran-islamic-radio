@@ -1007,9 +1007,16 @@ export function NowPlayingDeck({
                       : 'bg-[var(--text-muted)]/50'
                   }`}
                 />
-                <span className="truncate">
-                  {t.categories[station.category]}
-                  {station.bitrate ? ` · ${station.bitrate} kbps` : ''}
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <span className="truncate">{t.categories[station.category]}</span>
+                  {station.bitrate && (
+                    <>
+                      <span aria-hidden="true" className="opacity-45">·</span>
+                      <span dir="ltr" className="font-mono-tech shrink-0">
+                        {station.bitrate} kbps
+                      </span>
+                    </>
+                  )}
                 </span>
               </div>
             </div>
