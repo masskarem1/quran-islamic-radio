@@ -139,8 +139,8 @@ export function Header({
           {onOpenMenu && (
             <button
               type="button"
-              onClick={onOpenMenu}
-              aria-label={drawerLabels.openMenu}
+              onClick={() => (isMenuOpen ? onCloseMenu?.() : onOpenMenu())}
+              aria-label={isMenuOpen ? drawerLabels.closeMenu : drawerLabels.openMenu}
               aria-expanded={isMenuOpen}
               aria-controls="mobile-nav-drawer"
               className="lg:hidden relative shrink-0 p-2 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-primary)] transition-colors cursor-pointer"
@@ -447,10 +447,20 @@ export function Header({
 
         {/* Drawer Panel (anchored to start: right in Arabic RTL, left in English LTR) */}
         <aside className="drawer-panel-in relative z-10 h-full w-[min(86vw,320px)] bg-[var(--bg-surface)] border-e border-[var(--border-strong)] shadow-2xl flex flex-col overflow-hidden">
-          {/* Drawer Header */}
-          <div className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-[var(--border-subtle)]">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/40 flex items-center justify-center text-[var(--accent-gold)] shrink-0">
+          {/* Drawer Header — Menu button stays in the same spot to toggle closed (no X button) */}
+          <div className="flex items-center gap-2 px-3 py-2.5 border-b border-[var(--border-subtle)]">
+            <button
+              type="button"
+              onClick={onCloseMenu}
+              aria-label={drawerLabels.closeMenu}
+              aria-expanded={true}
+              className="shrink-0 p-2 rounded-xl bg-[var(--accent-gold-soft)] border border-[var(--accent-gold)]/50 text-[var(--accent-gold)] hover:bg-[var(--accent-gold)]/20 transition-colors cursor-pointer"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[var(--accent-gold-soft)] to-[var(--accent-gold)]/5 border border-[var(--accent-gold)]/45 flex items-center justify-center text-[var(--accent-gold)] shrink-0">
                 <Radio className="w-4.5 h-4.5" />
               </div>
               <div className="min-w-0">
@@ -462,15 +472,6 @@ export function Header({
                 </div>
               </div>
             </div>
-
-            <button
-              type="button"
-              onClick={onCloseMenu}
-              aria-label={drawerLabels.closeMenu}
-              className="p-2 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-secondary)] cursor-pointer shrink-0"
-            >
-              <X className="w-4 h-4" />
-            </button>
           </div>
 
           {/* Drawer Content */}
